@@ -1,9 +1,6 @@
 package kz.team.bookdiary.ui.screens
 
 import android.content.Intent
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -47,12 +44,6 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
     val shelf = data.shelves[bookId]
     val context = LocalContext.current
     var celebrate by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.attachFile(bookId, uri) {
-            Toast.makeText(context, "Подходят только файлы PDF и TXT", Toast.LENGTH_LONG).show()
-        }
-    }
-
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Beige, Cream, Cream)))) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -75,11 +66,14 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
             }
             if (shelf != null) Text("Сейчас на полке «${shelf.title}»")
 
-            if (book.filePath != null) {
-                Button(onRead, Modifier.fillMaxWidth()) { Text("📖 Читать") }
-            }
-            OutlinedButton({ picker.launch(arrayOf("application/pdf", "text/plain")) }, Modifier.fillMaxWidth()) {
-                Text(if (book.fileName == null) "📎 Загрузить файл книги (PDF, TXT)" else "📎 ${book.fileName}")
+            if (book.filePath != null || bookId == "std-kara-soz") {
+                Button(
+                    onClick = {
+                        if (bookId == "std-kara-soz" && book.filePath == null) vm.ensureAbaiBook(onRead)
+                        else onRead()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("📖 Читать офлайн") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button({ vm.moveToShelf(bookId, Shelf.READING) }, Modifier.weight(1f), enabled = shelf != Shelf.READING) {

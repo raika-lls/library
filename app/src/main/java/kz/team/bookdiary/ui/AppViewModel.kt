@@ -167,6 +167,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Makes the bundled Abai text available in private storage for offline reading. */
+    fun ensureAbaiBook(onReady: () -> Unit) {
+        val id = "std-kara-soz"
+        val current = book(id) ?: return
+        if (current.filePath?.let { java.io.File(it).exists() } == true) {
+            onReady()
+            return
+        }
+        viewModelScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    val target = java.io.File(getApplication<Application>().filesDir, "abai_kara_sozder.txt")
+                    getApplication<Application>().assets.open("kara_sozder.txt").use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    target
+                }.getOrNull()
+            } ?: return@launch
+            val updated = current.copy(filePath = file.absolutePath, fileName = "Қара сөздер — таңдамалы мәтіндер", pages = 0)
+            _data.update { it.copy(books = it.books + (id to updated)) }
+            onReady()
+        }
+    }
+
     /** Прикрепляет файл к книге и ставит её на полку «Читаю», если она ещё нигде не стоит. */
     fun attachFile(id: String, uri: Uri, onError: () -> Unit) {
         viewModelScope.launch {
@@ -211,4 +235,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _data.update { it.copy(books = it.books + (id to book), joinedChats = it.joinedChats + id) }
     }
     fun send(id: String, text: String) = _data.update { Rules.send(it, id, text) }
+    fun setLanguage(language: String) {
+        _data.update { it.copy(language = language) }
+    }
+
+    fun setShelfColor(index: Int) {
+        _data.update { it.copy(shelfColor = index.coerceIn(0, 5)) }
+    }
+
+    fun addSticker(uri: Uri) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) { storage.copySticker(uri) } ?: return@launch
+            _data.update { it.copy(stickerPaths = it.stickerPaths.orEmpty() + saved) }
+        }
+    }
+
+    fun removeSticker(path: String) {
+        _data.update { it.copy(stickerPaths = it.stickerPaths.orEmpty() - path) }
+    }
 }

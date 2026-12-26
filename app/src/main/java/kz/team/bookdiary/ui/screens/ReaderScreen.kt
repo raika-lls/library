@@ -22,15 +22,37 @@ import kz.team.bookdiary.model.splitPages
 import kz.team.bookdiary.model.decodeText
 import kz.team.bookdiary.ui.AppViewModel
 import java.io.File
+import java.util.zip.ZipFile
 
 private data class Page(val total: Int, val image: Bitmap? = null, val text: String? = null)
 
-/** Открывает страницу PDF или TXT. Чтение файла идёт вне главного потока. */
+private fun epubPages(file: File): List<String> {
+    ZipFile(file).use { zip ->
+        val entries = zip.entries().asSequence()
+            .filter { !it.isDirectory && (it.name.endsWith(".xhtml", true) || it.name.endsWith(".html", true) || it.name.endsWith(".htm", true)) }
+            .toList()
+        val texts = entries.mapNotNull { entry ->
+            val html = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val cleaned = html.replace(Regex("(?is)<(script|style)[^>]*>.*?</\\1>"), " ")
+                .replace(Regex("(?i)<br\\s*/?>|</p>|</div>|</h[1-6]>"), "\n")
+                .replace(Regex("<[^>]+>"), " ")
+                .replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                .replace(Regex("[ \\t]+"), " ").trim()
+            cleaned.takeIf { it.isNotBlank() }
+        }
+        return texts.ifEmpty { listOf("В EPUB-файле не найдены страницы для отображения.") }
+    }
+}
+
 private fun readPage(path: String, index: Int): Page {
     val file = File(path)
     if (path.endsWith(".txt")) {
         require(file.length() < 5_000_000) { "Слишком большой файл" }
         val pages = splitPages(decodeText(file.readBytes()))
+        return Page(pages.size, text = pages[index.coerceIn(0, pages.lastIndex)])
+    }
+    if (path.endsWith(".epub")) {
+        val pages = epubPages(file)
         return Page(pages.size, text = pages[index.coerceIn(0, pages.lastIndex)])
     }
     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
@@ -62,6 +84,7 @@ fun ReaderScreen(vm: AppViewModel, bookId: String) {
         val result = withContext(Dispatchers.IO) { runCatching { readPage(path, index) } }
         result.onSuccess {
             page = it
+            failed = false
             vm.savePosition(bookId, index + 1, it.total)
         }.onFailure { failed = true }
     }
