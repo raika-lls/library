@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
@@ -41,15 +42,17 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
 private fun App(vm: AppViewModel = viewModel()) {
+    val data by vm.data.collectAsStateWithLifecycle()
+    val kk = data.language == "kk"
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val tabs = listOf(
-        Triple("main", "Главная", Icons.Filled.Home),
-        Triple("search", "Поиск", Icons.Filled.Search),
-        Triple("home", "Уголок", Icons.Filled.Favorite),
-        Triple("shelves", "Полки", Icons.Filled.Menu),
-        Triple("awards", "Награды", Icons.Filled.Star),
+        Triple("main", if (kk) "Басты" else "Главная", Icons.Filled.Home),
+        Triple("search", if (kk) "Іздеу" else "Поиск", Icons.Filled.Search),
+        Triple("home", if (kk) "Бұрышым" else "Уголок", Icons.Filled.Favorite),
+        Triple("shelves", if (kk) "Сөрелер" else "Полки", Icons.Filled.Menu),
+        Triple("awards", if (kk) "Марапаттар" else "Награды", Icons.Filled.Star),
     )
     fun openTab(target: String) {
         if (target == "main") {
@@ -68,15 +71,15 @@ private fun App(vm: AppViewModel = viewModel()) {
 
     val isTab = tabs.any { it.first == route }
     val screenTitle = when (route) {
-        "home" -> "Мой уголок"
-        "read/{id}" -> "Чтение"
-        "search" -> "Найти книгу"
-        "shelves" -> "Мои полки"
-        "awards" -> "Мои награды"
-        "shop" -> "Магазин украшений"
-        "add" -> "Своя книга"
-        "chat/{id}" -> "Группа книги"
-        else -> "О книге"
+        "home" -> if (kk) "Менің бұрышым" else "Мой уголок"
+        "read/{id}" -> if (kk) "Оқу" else "Чтение"
+        "search" -> if (kk) "Кітап іздеу" else "Найти книгу"
+        "shelves" -> if (kk) "Сөрелерім" else "Мои полки"
+        "awards" -> if (kk) "Марапаттарым" else "Мои награды"
+        "shop" -> if (kk) "Әшекейлер дүкені" else "Магазин украшений"
+        "add" -> if (kk) "Кітап қосу" else "Своя книга"
+        "chat/{id}" -> if (kk) "Кітап тобы" else "Группа книги"
+        else -> if (kk) "Кітап туралы" else "О книге"
     }
 
     Scaffold(topBar = {
