@@ -92,7 +92,7 @@ private fun App(vm: AppViewModel = viewModel()) {
 
     Scaffold(topBar = {
         // Заголовок показывает, где вы; стрелка возвращает на шаг назад
-        // У главной свой заголовок
+        // У главной и уголка свой заголовок
         val header = when (route) {
             "search" -> R.drawable.header_old
             "shelves" -> R.drawable.header_shelf
@@ -100,7 +100,7 @@ private fun App(vm: AppViewModel = viewModel()) {
             else -> null
         }
         if (header != null) PhotoHeader(header, screenTitle, height = 150.dp)
-        else if (route != null && route != "main") TopAppBar(
+        else if (route != null && route != "main" && route != "home") TopAppBar(
             title = { Text(screenTitle) },
             navigationIcon = {
                 if (route != null && !isTab) {
