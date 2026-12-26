@@ -15,6 +15,10 @@ android {
         versionName = "1.0"
     }
     buildFeatures { compose = true }
+    buildTypes {
+        // Быстрая версия для показа: без LeakCanary, подписана тестовым ключом
+        release { signingConfig = signingConfigs.getByName("debug") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

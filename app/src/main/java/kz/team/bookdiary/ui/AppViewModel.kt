@@ -33,6 +33,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val storage = Storage(app)
     private var searchJob: Job? = null
     private var subject = ""
+    private var lastQuery = ""
 
     // Изменяемый поток закрыт (private), наружу отдаётся только StateFlow
     private val _data = MutableStateFlow(storage.load())
@@ -61,7 +62,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .debounce(700)
             .distinctUntilChanged()
             .onEach { (title, author) ->
-                if (title.isNotBlank() || author.isNotBlank()) search()
+                if ((title.isNotBlank() || author.isNotBlank()) && "$title|$author|" != lastQuery) search()
             }
             .launchIn(viewModelScope)
     }
@@ -79,6 +80,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         load()
     }
 
+    /** Повторяет последний запрос, в том числе поиск по жанру. */
+    fun retry() = load()
+
     fun searchSubject(value: String) {
         _title.value = ""
         _author.value = ""
@@ -88,6 +92,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearSearch() {
         searchJob?.cancel()
+        lastQuery = ""
+        subject = ""
         _title.value = ""
         _author.value = ""
         _searchState.value = SearchState.Idle
@@ -99,6 +105,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _searchState.value = SearchState.Idle
             return
         }
+        lastQuery = "${_title.value}|${_author.value}|$subject"
         searchJob = viewModelScope.launch {
             _searchState.value = SearchState.Loading
             _searchState.value = try {
@@ -117,16 +124,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Книги, описание которых загрузить не получилось
+    private val _failed = MutableStateFlow<Set<String>>(emptySet())
+    val failed: StateFlow<Set<String>> = _failed.asStateFlow()
+
     fun loadDescription(id: String) {
         val book = book(id) ?: return
         if (book.description != null || !id.startsWith("OL")) return
+        _failed.update { it - id }
         viewModelScope.launch {
             val text = try {
                 source.description(id) ?: "Описания пока нет"
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                return@launch // без интернета попробуем в следующий раз
+                _failed.update { it + id }
+                return@launch
             }
             val updated = book.copy(description = text)
             _found.update { it + (id to updated) }

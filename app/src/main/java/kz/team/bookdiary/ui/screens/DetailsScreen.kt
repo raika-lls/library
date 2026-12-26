@@ -24,7 +24,12 @@ import kz.team.bookdiary.ui.theme.*
 fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val found by vm.found.collectAsStateWithLifecycle()
-    val book = data.books[bookId] ?: found[bookId] ?: return
+    val failed by vm.failed.collectAsStateWithLifecycle()
+    val book = data.books[bookId] ?: found[bookId]
+    if (book == null) {
+        Text("Книга не найдена. Вернитесь назад и откройте её снова.", Modifier.padding(16.dp))
+        return
+    }
     LaunchedEffect(bookId) { vm.loadDescription(bookId) }
     val shelf = data.shelves[bookId]
     val context = LocalContext.current
@@ -62,10 +67,15 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit) {
                     .putExtra(Intent.EXTRA_TEXT, "Советую книгу «${book.title}», ${book.author}")
                 context.startActivity(Intent.createChooser(send, "Поделиться"))
             }, Modifier.fillMaxWidth()) { Text("Поделиться") }
-            Text(
-                book.description ?: if (bookId.startsWith("OL")) "Загружаю описание…" else "Без описания",
-                Modifier.fillMaxWidth(),
-            )
+            val noDescription = when {
+                !bookId.startsWith("OL") -> "Без описания"
+                bookId in failed -> "Не удалось загрузить описание"
+                else -> "Загружаю описание…"
+            }
+            Text(book.description ?: noDescription, Modifier.fillMaxWidth())
+            if (book.description == null && bookId in failed) {
+                TextButton({ vm.loadDescription(bookId) }) { Text("Повторить") }
+            }
             if (shelf != null) TextButton({ vm.remove(bookId) }) { Text("Убрать с полки") }
         }
         if (celebrate) Confetti { celebrate = false }

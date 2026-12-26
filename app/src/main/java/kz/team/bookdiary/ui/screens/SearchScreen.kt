@@ -2,6 +2,8 @@ package kz.team.bookdiary.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -38,7 +40,9 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
         SearchForm(title, author, vm::onTitleChange, vm::onAuthorChange, vm::search, vm::clearSearch)
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when (val state = searchState) {
-                SearchState.Idle -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                SearchState.Idle -> Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("🔎📚", fontSize = 56.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                         genres.forEach { (icon, name, subject) ->
@@ -51,7 +55,7 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
                 is SearchState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("📡", fontSize = 48.sp)
                     Text(state.message, color = MaterialTheme.colorScheme.error)
-                    Button(vm::search) { Text("Повторить") }
+                    Button(vm::retry) { Text("Повторить") }
                 }
                 is SearchState.Success -> LazyColumn(
                     Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp),

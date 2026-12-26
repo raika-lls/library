@@ -36,8 +36,8 @@ fun HomeScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOp
     val data by vm.data.collectAsStateWithLifecycle()
     val placed = Rules.decorations.filter { it.id in data.placed }
     val books = vm.booksOn(data, Shelf.READING) + vm.booksOn(data, Shelf.DONE)
-    // null обозначает квадрат с плюсом; по шесть предметов на полку (минимум три полки)
-    val rows = (books + null).chunked(6).let { it + List(maxOf(0, 3 - it.size)) { emptyList() } }
+    // null обозначает квадрат с плюсом; по пять предметов на полку (минимум три полки)
+    val rows = (books + null).chunked(5).let { it + List(maxOf(0, 3 - it.size)) { emptyList() } }
 
     Column(
         Modifier.fillMaxSize().background(Beige).verticalScroll(rememberScrollState()).padding(16.dp),

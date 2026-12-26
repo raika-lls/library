@@ -53,6 +53,9 @@ private fun App(vm: AppViewModel = viewModel()) {
         }
     }
 
+    // launchSingleTop: двойное нажатие не открывает один экран дважды
+    fun open(target: String) = nav.navigate(target) { launchSingleTop = true }
+
     val isTab = tabs.any { it.first == route }
     val screenTitle = when (route) {
         "home" -> "Мой уголок"
@@ -71,7 +74,8 @@ private fun App(vm: AppViewModel = viewModel()) {
             title = { Text(screenTitle) },
             navigationIcon = {
                 if (route != null && !isTab) {
-                    IconButton({ nav.popBackStack() }) {
+                    // Проверка не даёт быстрым двойным нажатием закрыть главный экран
+                    IconButton({ if (nav.previousBackStackEntry != null) nav.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
                     }
                 }
@@ -91,18 +95,18 @@ private fun App(vm: AppViewModel = viewModel()) {
     }) { padding ->
         NavHost(nav, "home", Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable("home") {
-                HomeScreen(vm, { nav.navigate("shop") }, { openTab("search") }) { nav.navigate("book/$it") }
+                HomeScreen(vm, { open("shop") }, { openTab("search") }) { open("book/$it") }
             }
             composable("shop") { ShopScreen(vm) }
             composable("add") {
                 AddBookScreen(vm) { id -> nav.navigate("book/$id") { popUpTo("add") { inclusive = true } } }
             }
             composable("awards") { AchievementsScreen(vm) }
-            composable("search") { SearchScreen(vm, { nav.navigate("book/$it") }, { nav.navigate("add") }) }
-            composable("shelves") { ShelvesScreen(vm) { nav.navigate("book/$it") } }
+            composable("search") { SearchScreen(vm, { open("book/$it") }, { open("add") }) }
+            composable("shelves") { ShelvesScreen(vm) { open("book/$it") } }
             composable("book/{id}") {
                 val id = it.arguments?.getString("id").orEmpty()
-                DetailsScreen(vm, id) { nav.navigate("chat/$id") }
+                DetailsScreen(vm, id) { open("chat/$id") }
             }
             composable("chat/{id}") {
                 ChatScreen(vm, it.arguments?.getString("id").orEmpty())
