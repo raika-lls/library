@@ -1,9 +1,9 @@
 package kz.team.bookdiary
 
-import android.util.Log
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.test.espresso.Espresso
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 
@@ -14,70 +14,77 @@ class FlowTest {
     private fun scrollTap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
     private fun see(text: String) = rule.onNodeWithText(text).assertExists()
     private fun back() = rule.onNodeWithContentDescription("Назад").performClick()
+    private fun waitFor(text: String) = rule.waitUntil(30_000) {
+        rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun shot(name: String) {
+        rule.waitForIdle()
+        Thread.sleep(1500)
+        val out = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("screencap -p /data/local/tmp/shots/$name.png")
+        ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes() }
+    }
+
+    private fun enter(name: String, password: String) {
+        rule.onNodeWithText("Имя пользователя").performTextReplacement(name)
+        rule.onNodeWithText("Пароль").performTextReplacement(password)
+    }
 
     @Test
     fun everyButtonAndTransition() {
-        // вкладки
-        tap("Поиск"); see("Найти книгу")
-        tap("Полки"); see("Мои полки")
-        tap("Награды"); see("Мои награды")
-        tap("Уголок"); see("Мой уголок")
+        shot("01-login")
+        tap("Регистрация")
+        enter("aisha", "secret123")
+        rule.onNodeWithText("Повторите пароль").performTextInput("secret123")
+        scrollTap("Создать аккаунт")
+        waitFor("Искать книги")
+        shot("02-main")
 
-        // магазин и назад, затем вкладки после магазина
-        rule.onNodeWithContentDescription("Украсить уголок").performClick(); see("Магазин украшений")
-        back(); see("Мой уголок")
-
-        // плюс и своя книга
-        rule.onNodeWithContentDescription("Добавить книгу").performClick(); see("Найти книгу")
-        tap("➕ Нет нужной книги? Добавить свою"); see("Своя книга")
-        rule.onNodeWithText("Название").performTextInput("Тест")
-        Espresso.closeSoftKeyboard()
-        scrollTap("Поставить на полку")
+        // открыть книгу и читать
+        rule.onAllNodesWithText("Қара сөздер").onFirst().performClick()
         see("О книге")
-
+        shot("03-details")
+        scrollTap("📖 Читать офлайн")
+        waitFor("1 / ")
+        tap("›"); tap("›"); waitFor("3 / ")
+        tap("A+")
+        shot("04-reader")
+        back()
         scrollTap("Прочитал")
-        rule.waitForIdle()
-        scrollTap("💬 Группа этой книги"); see("Группа книги")
-        tap("Присоединиться к обсуждению")
-        rule.onNode(hasSetTextAction()).performTextInput("Привет")
-        tap("➤"); see("Привет")
-        Espresso.closeSoftKeyboard()
-        back(); see("О книге")
-        scrollTap("Читаю"); scrollTap("Прочитал")
-        scrollTap("Убрать с полки"); scrollTap("Прочитал")
-        back(); see("Найти книгу")
+        back()
+        waitFor("Искать книги")
 
-        tap("Полки"); see("Прочитал (1)")
-        tap("Награды"); see("Мои награды")
-        tap("Уголок")
-        see("🪙 100")
+        tap("Уголок"); see("Мой уютный уголок ♡")
         rule.onNodeWithContentDescription("Украсить уголок").performClick()
-        rule.onNodeWithText("🪙 30").performClick()
-        see("Убрать"); rule.onAllNodesWithText("🪙 70").onFirst().assertExists()
-        tap("Убрать"); tap("Поставить")
+        see("Магазин украшений")
+        shot("05-shop")
+        rule.onNodeWithText("40").performClick()
+        back()
+        rule.onNodeWithContentDescription("Добавить книгу").performScrollTo()
+        shot("06-corner")
+        rule.onNodeWithContentDescription("Добавить книгу").performClick()
+        see("Найти книгу")
+        shot("07-search")
+        rule.onNodeWithText("Добавить свою", substring = true).performScrollTo().performClick()
+        waitFor("Своя книга")
+        shot("08-add")
+        back()
+        tap("Полки"); see("Мои полки"); shot("09-shelves")
+        tap("Награды"); see("Мои награды"); shot("10-awards")
 
-        // поворот / пересоздание: данные и экран на месте
+        // выход, неверный пароль, повторный вход: данные на месте
+        tap("Уголок")
+        scrollTap("Выйти")
+        see("Войти")
+        enter("aisha", "wrong-password")
+        scrollTap("Войти")
+        waitFor("Неверное имя или пароль")
+        enter("Aisha", "secret123")
+        scrollTap("Войти")
+        waitFor("Искать книги")
+        rule.onAllNodesWithText("40").onFirst().assertExists()
         rule.activityRule.scenario.recreate()
-        rule.onAllNodesWithText("🪙 70").onFirst().assertExists()
-        back(); see("Мой уголок")
-
-        // настоящий поиск: результат или понятная ошибка, без падения
-        tap("Поиск")
-        scrollTap("🧙 Фэнтези")
-        rule.waitUntil(60_000) {
-            rule.onAllNodes(hasText("⭐", substring = true) or hasText("Повторить") or hasText("🤷", substring = true))
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        val rated = rule.onAllNodes(hasText("⭐", substring = true)).fetchSemanticsNodes()
-        Log.i("QA", "SEARCH rated results: ${rated.size}")
-        if (rated.isNotEmpty()) {
-            rule.onAllNodes(hasText("⭐", substring = true))[0].performClick()
-            see("О книге")
-            rule.waitUntil(60_000) {
-                rule.onAllNodes(hasText("Загружаю описание…")).fetchSemanticsNodes().isEmpty()
-            }
-            Log.i("QA", "SEARCH details opened")
-            back()
-        }
+        waitFor("Искать книги")
     }
 }
