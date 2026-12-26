@@ -42,6 +42,9 @@ class FlowTest {
         shot("02-main")
 
         // открыть книгу и читать
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("📖 Читать прямо сейчас"))
+        rule.onAllNodesWithText("Қара сөздер").onFirst().performScrollTo()
+        shot("02b-books")
         rule.onAllNodesWithText("Қара сөздер").onFirst().performClick()
         see("О книге")
         shot("03-details")
