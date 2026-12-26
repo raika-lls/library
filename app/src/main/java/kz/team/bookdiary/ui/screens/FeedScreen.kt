@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kz.team.bookdiary.R
+import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.ui.*
@@ -28,13 +30,15 @@ import java.time.LocalDate
 private const val ALL = "Все"
 private const val FAVORITES = "Избранное"
 private const val KAZAKH = "Қазақ әдебиеті"
+private val kazakhGenres = setOf(KAZAKH, "Тарихи роман", "Роман", "Психологиялық роман", "Повесть", "Махаббат романы", "Балалар әдебиеті", "Философия", "Поэзия")
 
 @Composable
 fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     var genre by rememberSaveable { mutableStateOf(ALL) }
-    val today = Catalog.books[(LocalDate.now().toEpochDay() % Catalog.books.size).toInt()]
-    val kazakh = Catalog.books.filter { it.genre == KAZAKH || it.genre == "Тарихи роман" || it.genre == "Роман" || it.genre == "Психологиялық роман" || it.genre == "Повесть" || it.genre == "Махаббат романы" || it.genre == "Балалар әдебиеті" || it.genre == "Философия" || it.genre == "Поэзия" }
+    val readable = Catalog.books.filter { Catalog.hasText(it.id) }
+    val today = readable[(LocalDate.now().toEpochDay() % readable.size).toInt()]
+    val kazakh = Catalog.books.filter { it.genre in kazakhGenres }
     val shown = when (genre) {
         ALL -> Catalog.books
         FAVORITES -> data.favorites.mapNotNull { vm.book(it) }
@@ -44,17 +48,14 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
     val reading = vm.booksOn(data, Shelf.READING)
 
     LazyColumn(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Cream, Beige, Cream))).statusBarsPadding(),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Cream, Beige, Cream))),
+        contentPadding = PaddingValues(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Column {
-                    Text("С возвращением ✨", style = MaterialTheme.typography.labelLarge, color = Wood)
-                    Text("Книжный уголок", style = MaterialTheme.typography.headlineSmall, color = Brown)
-                }
-                CoinBadge(data.coins)
+            Box {
+                PhotoHeader(R.drawable.header_shelf, "Книжный уголок", height = 190.dp, subtitle = "С возвращением ✨")
+                Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp)) { CoinBadge(data.coins) }
             }
         }
         item {
@@ -104,26 +105,26 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
             }
         }
         item {
-            Text(if (genre == KAZAKH) "Қазақ әдебиетінің жауһарлары" else if (genre == FAVORITES) "Избранное" else "Популярные книги", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, color = Brown)
+            val full = shown.filter { Catalog.hasText(it.id) || it.filePath != null }
+            val preview = shown - full.toSet()
             if (shown.isEmpty()) {
-                Text("Добавьте книги в избранное, нажав на сердечко.", Modifier.padding(horizontal = 18.dp), color = Wood)
-            } else {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(shown, key = { it.id }) { book ->
-                        BookCard(book, book.id in data.favorites, { vm.toggleFavorite(book.id) }, { onOpen(book.id) }, Modifier.width(148.dp))
+                Text(
+                    if (genre == FAVORITES) "Добавьте книги в избранное, нажав на сердечко." else "Здесь пока нет книг.",
+                    Modifier.padding(horizontal = 18.dp), color = Wood,
+                )
+            }
+            val row: @Composable (String, List<Book>) -> Unit = { title, books ->
+                if (books.isNotEmpty()) {
+                    Text(title, Modifier.padding(horizontal = 18.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge, color = Brown)
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(books, key = { it.id }) { book ->
+                            BookCard(book, book.id in data.favorites, { vm.toggleFavorite(book.id) }, { onOpen(book.id) }, Modifier.width(148.dp))
+                        }
                     }
                 }
             }
-        }
-        if (genre == ALL || genre == KAZAKH) {
-            item {
-                Text("Әлем әдебиеті · Мировая литература", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, color = Brown)
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(Catalog.books.filter { it.genre !in setOf(KAZAKH, "Тарихи роман", "Роман", "Психологиялық роман", "Повесть", "Махаббат романы", "Балалар әдебиеті", "Философия", "Поэзия") }, key = { it.id }) { book ->
-                        BookCard(book, book.id in data.favorites, { vm.toggleFavorite(book.id) }, { onOpen(book.id) }, Modifier.width(148.dp))
-                    }
-                }
-            }
+            row("📖 Читать прямо сейчас", full)
+            row("Пока только описание", preview)
         }
         if (reading.isNotEmpty()) {
             item { Text("Продолжить чтение", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, color = Brown) }

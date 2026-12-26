@@ -21,7 +21,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kz.team.bookdiary.R
 import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.PhotoHeader
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
@@ -44,7 +46,7 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        Text("Добавить свою книгу", style = MaterialTheme.typography.headlineSmall, color = Brown)
+        PhotoHeader(R.drawable.header_old, "Добавить свою книгу", Modifier.clip(RoundedCornerShape(20.dp)), height = 110.dp)
         Text("Заполните информацию и прикрепите электронную версию книги.", color = Wood)
         Surface(
             color = Color(0xFFFFFDF9),

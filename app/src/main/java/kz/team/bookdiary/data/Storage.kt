@@ -5,17 +5,53 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.google.gson.Gson
 import kz.team.bookdiary.model.AppData
+import kz.team.bookdiary.model.Auth
 import java.io.File
 
 class Storage(private val context: Context) {
     private val prefs = context.getSharedPreferences("bookdiary", Context.MODE_PRIVATE)
     private val gson = Gson()
 
-    fun load(): AppData = prefs.getString("data", null)
-        ?.let { runCatching { gson.fromJson(it, AppData::class.java) }.getOrNull() }
-        ?: AppData()
+    /** Кто вошёл сейчас (null — никто). */
+    var user: String? = prefs.getString("user", null)
+        private set
 
-    fun save(data: AppData) = prefs.edit().putString("data", gson.toJson(data)).apply()
+    /** У каждого пользователя свои полки, коины и уголок. */
+    fun load(): AppData = user?.let { read("data:$it") } ?: AppData()
+
+    fun save(data: AppData) {
+        val name = user ?: return
+        prefs.edit().putString("data:$name", gson.toJson(data)).apply()
+    }
+
+    private fun read(key: String): AppData? = prefs.getString(key, null)
+        ?.let { runCatching { gson.fromJson(it, AppData::class.java) }.getOrNull() }
+
+    /** Возвращает текст ошибки или null. */
+    fun register(name: String, password: String): String? {
+        val id = Auth.key(name)
+        if (prefs.contains("password:$id")) return "Такое имя уже занято"
+        val edit = prefs.edit().putString("password:$id", Auth.hash(password)).putString("user", id)
+        // Первый аккаунт получает то, что было в приложении до появления входа
+        prefs.getString("data", null)?.let { edit.putString("data:$id", it).remove("data") }
+        edit.apply()
+        user = id
+        return null
+    }
+
+    fun login(name: String, password: String): String? {
+        val id = Auth.key(name)
+        val stored = prefs.getString("password:$id", null)
+        if (stored == null || !Auth.verify(password, stored)) return "Неверное имя или пароль"
+        prefs.edit().putString("user", id).apply()
+        user = id
+        return null
+    }
+
+    fun logout() {
+        prefs.edit().remove("user").apply()
+        user = null
+    }
 
     /** Copies supported ebook files into private app storage for offline reading. */
     fun copyBookFile(uri: Uri): Pair<String, String>? = runCatching {

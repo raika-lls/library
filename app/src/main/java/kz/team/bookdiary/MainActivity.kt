@@ -14,6 +14,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import kz.team.bookdiary.ui.PhotoHeader
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,6 +44,11 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
 private fun App(vm: AppViewModel = viewModel()) {
+    val user by vm.user.collectAsStateWithLifecycle()
+    if (user == null) {
+        Surface(Modifier.fillMaxSize()) { AuthScreen(vm) }
+        return
+    }
     val data by vm.data.collectAsStateWithLifecycle()
     val kk = data.language == "kk"
     val nav = rememberNavController()
@@ -85,7 +92,14 @@ private fun App(vm: AppViewModel = viewModel()) {
     Scaffold(topBar = {
         // Заголовок показывает, где вы; стрелка возвращает на шаг назад
         // У главной свой заголовок
-        if (route != null && route != "main") TopAppBar(
+        val header = when (route) {
+            "search" -> R.drawable.header_old
+            "shelves" -> R.drawable.header_shelf
+            "awards" -> R.drawable.header_old
+            else -> null
+        }
+        if (header != null) PhotoHeader(header, screenTitle, height = 150.dp)
+        else if (route != null && route != "main") TopAppBar(
             title = { Text(screenTitle) },
             navigationIcon = {
                 if (route != null && !isTab) {

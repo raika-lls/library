@@ -39,6 +39,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _data = MutableStateFlow(storage.load())
     val data: StateFlow<AppData> = _data.asStateFlow()
 
+    private val _user = MutableStateFlow(storage.user)
+    val user: StateFlow<String?> = _user.asStateFlow()
+
+    private val _authError = MutableStateFlow<String?>(null)
+    val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    private val _authBusy = MutableStateFlow(false)
+    val authBusy: StateFlow<Boolean> = _authBusy.asStateFlow()
+
+    fun register(name: String, password: String, repeat: String) =
+        enter(Auth.check(name, password, repeat)) { storage.register(name, password) }
+
+    fun login(name: String, password: String) =
+        enter(Auth.check(name, password)) { storage.login(name, password) }
+
+    fun clearAuthError() { _authError.value = null }
+
+    private fun enter(invalid: String?, action: () -> String?) {
+        _authError.value = invalid
+        if (invalid != null || _authBusy.value) return
+        _authBusy.value = true
+        viewModelScope.launch {
+            // Хеширование пароля идёт не на главном потоке
+            val error = withContext(Dispatchers.Default) { action() }
+            _authError.value = error
+            if (error == null) {
+                _data.value = storage.load()
+                _user.value = storage.user
+            }
+            _authBusy.value = false
+        }
+    }
+
+    fun logout() {
+        clearSearch()
+        _found.value = emptyMap()
+        storage.logout()
+        _user.value = null
+        _data.value = AppData()
+    }
+
     private val _searchState = MutableStateFlow<SearchState>(SearchState.Idle)
     val searchState: StateFlow<SearchState> = _searchState.asStateFlow()
 
@@ -167,30 +208,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Makes the bundled Abai text available in private storage for offline reading. */
-    fun ensureAbaiBook(onReady: () -> Unit) {
-        val id = "std-kara-soz"
-        val current = book(id) ?: return
-        if (current.filePath?.let { java.io.File(it).exists() } == true) {
-            onReady()
-            return
-        }
-        viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) {
-                runCatching {
-                    val target = java.io.File(getApplication<Application>().filesDir, "abai_kara_sozder.txt")
-                    getApplication<Application>().assets.open("kara_sozder.txt").use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    target
-                }.getOrNull()
-            } ?: return@launch
-            val updated = current.copy(filePath = file.absolutePath, fileName = "Қара сөздер — таңдамалы мәтіндер", pages = 0)
-            _data.update { it.copy(books = it.books + (id to updated)) }
-            onReady()
-        }
-    }
-
     /** Прикрепляет файл к книге и ставит её на полку «Читаю», если она ещё нигде не стоит. */
     fun attachFile(id: String, uri: Uri, onError: () -> Unit) {
         viewModelScope.launch {
@@ -214,6 +231,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _data.update {
             it.copy(books = it.books + (id to book.copy(pages = total)), pagesRead = it.pagesRead + (id to page))
         }
+    }
+
+    /** Открыли книгу читать: она попадает на полку «Читаю», если ещё нигде не стоит. */
+    fun startReading(id: String) {
+        if (id !in _data.value.shelves) moveToShelf(id, Shelf.READING)
     }
 
     fun toggleFavorite(id: String) {

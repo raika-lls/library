@@ -66,14 +66,11 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
             }
             if (shelf != null) Text("Сейчас на полке «${shelf.title}»")
 
-            if (book.filePath != null || bookId == "std-kara-soz") {
-                Button(
-                    onClick = {
-                        if (bookId == "std-kara-soz" && book.filePath == null) vm.ensureAbaiBook(onRead)
-                        else onRead()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("📖 Читать офлайн") }
+            val canRead = book.filePath != null || Catalog.hasText(bookId)
+            if (canRead) {
+                Button({ vm.startReading(bookId); onRead() }, Modifier.fillMaxWidth()) { Text("📖 Читать офлайн") }
+            } else {
+                Text("Текста этой книги в приложении нет — только описание.", color = Wood, textAlign = TextAlign.Center)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button({ vm.moveToShelf(bookId, Shelf.READING) }, Modifier.weight(1f), enabled = shelf != Shelf.READING) {
@@ -85,7 +82,7 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
                 }, Modifier.weight(1f), enabled = shelf != Shelf.DONE) { Text("Прочитал") }
             }
 
-            if (shelf == Shelf.READING && book.pages > 0 && book.filePath == null) {
+            if (shelf == Shelf.READING && book.pages > 0 && !canRead) {
                 val page = (data.pagesRead[bookId] ?: 0).coerceAtMost(book.pages)
                 Text("Страница $page из ${book.pages}")
                 Slider(page.toFloat(), { vm.setPages(bookId, it.toInt()) }, valueRange = 0f..book.pages.toFloat())

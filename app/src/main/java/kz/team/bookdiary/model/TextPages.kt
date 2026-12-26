@@ -7,6 +7,10 @@ fun decodeText(bytes: ByteArray): String = try {
     String(bytes, charset("windows-1251"))
 }
 
+/** Разделы, отделённые двумя пустыми строками, начинаются с новой страницы. */
+fun bookPages(text: String): List<String> = text.split("\n\n\n").filter { it.isNotBlank() }
+    .flatMap { splitPages(it) }.ifEmpty { listOf("Файл пустой") }
+
 /** Делит текст на страницы примерно по size символов, не разрывая слова. */
 fun splitPages(text: String, size: Int = 1200): List<String> {
     val pages = mutableListOf<String>()
