@@ -1,55 +1,55 @@
 package kz.team.bookdiary.ui.screens
 
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.tooling.preview.Preview
-import kz.team.bookdiary.ui.theme.BookTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kz.team.bookdiary.model.DemoBookSource
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.BookCover
 import kz.team.bookdiary.ui.SearchState
+import kz.team.bookdiary.ui.theme.BookTheme
 
+private val genres = listOf(
+    Triple("🧙", "Фэнтези", "fantasy"),
+    Triple("💕", "Романы", "romance"),
+    Triple("🔍", "Детективы", "detective"),
+    Triple("🚀", "Фантастика", "science fiction"),
+    Triple("🏛️", "Классика", "classics"),
+    Triple("🧸", "Детские", "children"),
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
+fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Unit) {
     val title by vm.title.collectAsStateWithLifecycle()
     val author by vm.author.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Поиск книг", style = MaterialTheme.typography.headlineSmall)
-        SearchForm(
-            title = title,
-            author = author,
-            onTitleChange = vm::onTitleChange,
-            onAuthorChange = vm::onAuthorChange,
-            onSearch = vm::search,
-            onRandom = { onOpen(DemoBookSource.books.random().id) },
-        )
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SearchForm(title, author, vm::onTitleChange, vm::onAuthorChange, vm::search, vm::clearSearch)
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when (val state = searchState) {
-                SearchState.Idle -> LazyVerticalGrid(
-                    GridCells.Adaptive(90.dp), Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(DemoBookSource.books, key = { it.id }) { book ->
-                        BookCover(book, Modifier.clickable { onOpen(book.id) })
+                SearchState.Idle -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🔎📚", fontSize = 56.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        genres.forEach { (icon, name, subject) ->
+                            FilledTonalButton({ vm.searchSubject(subject) }) { Text("$icon $name") }
+                        }
                     }
                 }
                 SearchState.Loading -> CircularProgressIndicator()
-                SearchState.Empty -> Text("Ничего не найдено")
+                SearchState.Empty -> Text("🤷 Ничего не найдено")
                 is SearchState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("📡", fontSize = 48.sp)
                     Text(state.message, color = MaterialTheme.colorScheme.error)
                     Button(vm::search) { Text("Повторить") }
                 }
@@ -63,7 +63,7 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
                                 Column {
                                     Text(book.title, style = MaterialTheme.typography.titleMedium)
                                     Text(book.author)
-                                    Text(book.year.toString())
+                                    book.rating?.let { Text("⭐ %.1f".format(it)) }
                                 }
                             }
                         }
@@ -71,10 +71,13 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
                 }
             }
         }
+        OutlinedButton(onAddOwn, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Text("➕ Нет нужной книги? Добавить свою")
+        }
     }
 }
 
-/** Stateless composable: состояние поднято наверх (state hoisting, лекция 11). */
+/** Stateless composable: состояние поднято наверх (state hoisting). */
 @Composable
 fun SearchForm(
     title: String,
@@ -82,14 +85,14 @@ fun SearchForm(
     onTitleChange: (String) -> Unit,
     onAuthorChange: (String) -> Unit,
     onSearch: () -> Unit,
-    onRandom: () -> Unit,
+    onClear: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(title, onTitleChange, Modifier.fillMaxWidth(), label = { Text("Название") }, singleLine = true)
-        OutlinedTextField(author, onAuthorChange, Modifier.fillMaxWidth(), label = { Text("Автор") }, singleLine = true)
+        OutlinedTextField(title, onTitleChange, Modifier.fillMaxWidth(), label = { Text("📖 Название") }, singleLine = true)
+        OutlinedTextField(author, onAuthorChange, Modifier.fillMaxWidth(), label = { Text("✍️ Автор") }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onSearch) { Text("Найти") }
-            OutlinedButton(onRandom) { Text("🎲 Что почитать?") }
+            TextButton(onClear) { Text("Очистить") }
         }
     }
 }

@@ -20,7 +20,6 @@ fun ShelvesScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text("Мои полки", style = MaterialTheme.typography.headlineSmall)
         Shelf.entries.forEach { shelf ->
             val books = vm.booksOn(data, shelf)
             Text("${shelf.title} (${books.size})", style = MaterialTheme.typography.titleLarge)

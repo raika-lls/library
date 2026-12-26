@@ -14,8 +14,7 @@ import androidx.compose.ui.unit.dp
 import kz.team.bookdiary.ui.AppViewModel
 
 @Composable
-fun ChatScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit) {
-    val book = vm.book(bookId) ?: return
+fun ChatScreen(vm: AppViewModel, bookId: String) {
     val data by vm.data.collectAsStateWithLifecycle()
     val messages = data.chats[bookId].orEmpty()
     val listState = rememberLazyListState()
@@ -26,8 +25,8 @@ fun ChatScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onBack) { Text("← Назад") }
-        Text("Чат: ${book.title}", style = MaterialTheme.typography.titleLarge)
+        Text(vm.book(bookId)?.title.orEmpty(), style = MaterialTheme.typography.titleLarge)
+        if (messages.isEmpty()) Text("💬 Сообщений пока нет. Напишите первым.")
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { message ->
                 Box(Modifier.fillMaxWidth(), if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {

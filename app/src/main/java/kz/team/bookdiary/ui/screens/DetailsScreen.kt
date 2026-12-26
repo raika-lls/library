@@ -21,9 +21,11 @@ import kz.team.bookdiary.ui.BookCover
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
-fun DetailsScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit, onChat: () -> Unit) {
-    val book = vm.book(bookId) ?: return
+fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
+    val found by vm.found.collectAsStateWithLifecycle()
+    val book = data.books[bookId] ?: found[bookId] ?: return
+    LaunchedEffect(bookId) { vm.loadDescription(bookId) }
     val shelf = data.shelves[bookId]
     val context = LocalContext.current
     var celebrate by remember { mutableStateOf(false) }
@@ -34,10 +36,10 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit, onChat: 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TextButton(onBack, Modifier.align(Alignment.Start)) { Text("← Назад") }
             BookCover(book, Modifier.size(150.dp, 220.dp))
             Text(book.title, style = MaterialTheme.typography.headlineSmall)
-            Text("${book.author}, ${book.year}")
+            Text(if (book.year > 0) "${book.author}, ${book.year}" else book.author)
+            book.rating?.let { Text("⭐ %.1f из 5".format(it)) }
             if (shelf != null) Text("Сейчас на полке «${shelf.title}»")
 
             Button({ vm.moveToShelf(bookId, Shelf.READING) }, Modifier.fillMaxWidth(), enabled = shelf != Shelf.READING) {
@@ -48,18 +50,22 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit, onChat: 
                 vm.moveToShelf(bookId, Shelf.DONE)
             }, Modifier.fillMaxWidth(), enabled = shelf != Shelf.DONE) { Text("Прочитал") }
 
-            if (shelf == Shelf.READING) {
+            if (shelf == Shelf.READING && book.pages > 0) {
                 val page = data.pagesRead[bookId] ?: 0
                 LinearProgressIndicator(progress = { page / book.pages.toFloat() }, Modifier.fillMaxWidth())
                 Text("Страница $page из ${book.pages}")
                 Slider(page.toFloat(), { vm.setPages(bookId, it.toInt()) }, valueRange = 0f..book.pages.toFloat())
             }
-            OutlinedButton(onChat, Modifier.fillMaxWidth()) { Text("💬 Чат книги") }
+            OutlinedButton(onChat, Modifier.fillMaxWidth()) { Text("💬 Группа этой книги") }
             OutlinedButton({
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, "Советую книгу «${book.title}», ${book.author}")
                 context.startActivity(Intent.createChooser(send, "Поделиться"))
             }, Modifier.fillMaxWidth()) { Text("Поделиться") }
+            Text(
+                book.description ?: if (bookId.startsWith("OL")) "Загружаю описание…" else "Без описания",
+                Modifier.fillMaxWidth(),
+            )
             if (shelf != null) TextButton({ vm.remove(bookId) }) { Text("Убрать с полки") }
         }
         if (celebrate) Confetti { celebrate = false }

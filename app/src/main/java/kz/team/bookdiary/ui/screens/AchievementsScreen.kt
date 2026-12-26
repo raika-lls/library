@@ -25,7 +25,6 @@ fun AchievementsScreen(vm: AppViewModel) {
     val icons = mapOf("first_book" to "📗", "three_books" to "📚", "first_message" to "💬")
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Награды", style = MaterialTheme.typography.headlineSmall)
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
             Stat("📖", counts[Shelf.READING] ?: 0)
             Stat("✅", counts[Shelf.DONE] ?: 0)

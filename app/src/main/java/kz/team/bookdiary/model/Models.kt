@@ -7,6 +7,8 @@ data class Book(
     val year: Int,
     val pages: Int,
     val coverUrl: String? = null,
+    val rating: Double? = null,
+    val description: String? = null,
 )
 
 enum class Shelf(val title: String) { READING("Читаю"), DONE("Прочитал") }
@@ -20,6 +22,7 @@ data class Achievement(val id: String, val title: String, val reward: Int)
 /** Всё состояние пользователя. Участник 3 позже сохранит его в Room. */
 data class AppData(
     val coins: Int = 0,
+    val books: Map<String, Book> = emptyMap(),
     val shelves: Map<String, Shelf> = emptyMap(),
     val pagesRead: Map<String, Int> = emptyMap(),
     val rewardedBooks: Set<String> = emptySet(),

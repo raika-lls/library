@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
 private fun App(vm: AppViewModel = viewModel()) {
     val nav = rememberNavController()
@@ -51,8 +53,32 @@ private fun App(vm: AppViewModel = viewModel()) {
         }
     }
 
-    Scaffold(bottomBar = {
-        NavigationBar {
+    val isTab = tabs.any { it.first == route }
+    val screenTitle = when (route) {
+        "home" -> "Мой уголок"
+        "search" -> "Найти книгу"
+        "shelves" -> "Мои полки"
+        "awards" -> "Мои награды"
+        "shop" -> "Магазин украшений"
+        "add" -> "Своя книга"
+        "chat/{id}" -> "Группа книги"
+        else -> "О книге"
+    }
+
+    Scaffold(topBar = {
+        // Заголовок показывает, где вы; стрелка возвращает на шаг назад
+        TopAppBar(
+            title = { Text(screenTitle) },
+            navigationIcon = {
+                if (route != null && !isTab) {
+                    IconButton({ nav.popBackStack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                    }
+                }
+            },
+        )
+    }, bottomBar = {
+        if (isTab) NavigationBar {
             tabs.forEach { (target, label, icon) ->
                 NavigationBarItem(
                     selected = route == target,
@@ -67,16 +93,19 @@ private fun App(vm: AppViewModel = viewModel()) {
             composable("home") {
                 HomeScreen(vm, { nav.navigate("shop") }, { openTab("search") }) { nav.navigate("book/$it") }
             }
-            composable("shop") { ShopScreen(vm) { nav.popBackStack() } }
+            composable("shop") { ShopScreen(vm) }
+            composable("add") {
+                AddBookScreen(vm) { id -> nav.navigate("book/$id") { popUpTo("add") { inclusive = true } } }
+            }
             composable("awards") { AchievementsScreen(vm) }
-            composable("search") { SearchScreen(vm) { nav.navigate("book/$it") } }
+            composable("search") { SearchScreen(vm, { nav.navigate("book/$it") }, { nav.navigate("add") }) }
             composable("shelves") { ShelvesScreen(vm) { nav.navigate("book/$it") } }
             composable("book/{id}") {
                 val id = it.arguments?.getString("id").orEmpty()
-                DetailsScreen(vm, id, { nav.popBackStack() }, { nav.navigate("chat/$id") })
+                DetailsScreen(vm, id) { nav.navigate("chat/$id") }
             }
             composable("chat/{id}") {
-                ChatScreen(vm, it.arguments?.getString("id").orEmpty()) { nav.popBackStack() }
+                ChatScreen(vm, it.arguments?.getString("id").orEmpty())
             }
         }
     }

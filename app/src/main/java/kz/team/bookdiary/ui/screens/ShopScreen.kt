@@ -15,15 +15,13 @@ import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.CoinBadge
 
 @Composable
-fun ShopScreen(vm: AppViewModel, onBack: () -> Unit) {
+fun ShopScreen(vm: AppViewModel) {
     val data by vm.data.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onBack) { Text("← Назад") }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text("Украшения", style = MaterialTheme.typography.headlineSmall)
+            Text("📗 = ${Rules.COINS_PER_BOOK} 🪙", style = MaterialTheme.typography.titleLarge)
             CoinBadge(data.coins)
         }
-        Text("📗 = ${Rules.COINS_PER_BOOK} 🪙")
         LazyVerticalGrid(
             GridCells.Adaptive(140.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
