@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kz.team.bookdiary.ui.AppViewModel
-import kz.team.bookdiary.ui.theme.Beige
+import kz.team.bookdiary.ui.theme.*
 
 @Composable
 fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
@@ -30,39 +30,65 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
     var description by rememberSaveable { mutableStateOf("") }
     var cover by rememberSaveable { mutableStateOf<Uri?>(null) }
     var file by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) file = uri
     }
-    var saving by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) cover = uri
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
+        Modifier.fillMaxSize().background(Cream).verticalScroll(rememberScrollState()).imePadding().padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        Box(
-            Modifier.size(130.dp, 190.dp).clip(RoundedCornerShape(10.dp)).background(Beige)
-                .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            contentAlignment = Alignment.Center,
+        Text("Добавить свою книгу", style = MaterialTheme.typography.headlineSmall, color = Brown)
+        Text("Заполните информацию и прикрепите электронную версию книги.", color = Wood)
+        Surface(
+            color = Color(0xFFFFFDF9),
+            shape = RoundedCornerShape(24.dp),
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            if (cover == null) Text("📷\nОбложка", fontSize = 20.sp)
-            else AsyncImage(cover, "Обложка", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.size(132.dp, 190.dp).clip(RoundedCornerShape(14.dp)).background(Beige)
+                        .clickable { coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (cover == null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("♡", fontSize = 34.sp, color = Rose)
+                        Text("Добавить обложку", color = Wood)
+                        Text("JPG или PNG", style = MaterialTheme.typography.labelSmall, color = Wood)
+                    } else AsyncImage(cover, "Обложка книги", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+                OutlinedButton({ coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) {
+                    Text(if (cover == null) "Выбрать обложку" else "Изменить обложку")
+                }
+                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Название книги *") }, singleLine = true)
+                OutlinedTextField(author, { author = it }, Modifier.fillMaxWidth(), label = { Text("Автор") }, singleLine = true)
+                OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Описание") }, minLines = 3)
+                Surface(color = RoseSoft, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Файл книги *", style = MaterialTheme.typography.titleMedium, color = Brown)
+                        Text("Обязательно прикрепите саму книгу. Поддерживаются PDF, EPUB и TXT.", color = Wood, style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton({ filePicker.launch(arrayOf("application/pdf", "application/epub+zip", "application/octet-stream", "text/plain")) }, Modifier.fillMaxWidth()) {
+                            Text(if (file == null) "＋ Выбрать файл книги" else "✓ ${file?.lastPathSegment ?: "Файл выбран"}")
+                        }
+                        if (file != null) Text("Файл прикреплён", color = Brown, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Button(
+                    {
+                        saving = true
+                        vm.addOwnBook(title, author, description, cover, file, onSaved)
+                    },
+                    Modifier.fillMaxWidth(),
+                    enabled = title.isNotBlank() && file != null && !saving,
+                    colors = ButtonDefaults.buttonColors(containerColor = Brick),
+                ) { Text(if (saving) "Сохраняю…" else "Добавить в библиотеку") }
+            }
         }
-        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Название") })
-        OutlinedTextField(author, { author = it }, Modifier.fillMaxWidth(), label = { Text("Автор") })
-        OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Описание") }, minLines = 3)
-        OutlinedButton({ filePicker.launch(arrayOf("application/pdf", "text/plain")) }, Modifier.fillMaxWidth()) {
-            Text(if (file == null) "📎 Загрузить файл книги (PDF, TXT)" else "✅ Файл выбран")
-        }
-        Button(
-            {
-                saving = true
-                vm.addOwnBook(title, author, description, cover, file, onSaved)
-            },
-            Modifier.fillMaxWidth(), enabled = title.isNotBlank() && !saving,
-        ) { Text("Поставить на полку") }
     }
 }
