@@ -1,0 +1,31 @@
+package kz.team.bookdiary.model
+
+data class Book(
+    val id: String,
+    val title: String,
+    val author: String,
+    val year: Int,
+    val pages: Int,
+    val coverUrl: String? = null,
+)
+
+enum class Shelf(val title: String) { READING("Читаю"), DONE("Прочитал") }
+
+data class Decoration(val id: String, val emoji: String, val name: String, val price: Int)
+
+data class Message(val author: String, val text: String, val mine: Boolean)
+
+data class Achievement(val id: String, val title: String, val reward: Int)
+
+/** Всё состояние пользователя. Участник 3 позже сохранит его в Room. */
+data class AppData(
+    val coins: Int = 0,
+    val shelves: Map<String, Shelf> = emptyMap(),
+    val pagesRead: Map<String, Int> = emptyMap(),
+    val rewardedBooks: Set<String> = emptySet(),
+    val achievements: Set<String> = emptySet(),
+    val owned: Set<String> = emptySet(),
+    val placed: Set<String> = emptySet(),
+    val joinedChats: Set<String> = emptySet(),
+    val chats: Map<String, List<Message>> = emptyMap(),
+)

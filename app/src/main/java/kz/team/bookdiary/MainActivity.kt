@@ -1,0 +1,72 @@
+package kz.team.bookdiary
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.*
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.*
+import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.screens.*
+import kz.team.bookdiary.ui.theme.BookTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { BookTheme { App() } }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun App(vm: AppViewModel = viewModel()) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val tabs = listOf(
+        Triple("home", "Уголок", Icons.Filled.Home),
+        Triple("search", "Поиск", Icons.Filled.Search),
+        Triple("shelves", "Полки", Icons.Filled.Star),
+    )
+    fun openTab(target: String) = nav.navigate(target) {
+        popUpTo("home") { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
+    Scaffold(bottomBar = {
+        NavigationBar {
+            tabs.forEach { (target, label, icon) ->
+                NavigationBarItem(
+                    selected = route == target,
+                    onClick = { openTab(target) },
+                    icon = { Icon(icon, label) },
+                    label = { Text(label) },
+                )
+            }
+        }
+    }) { padding ->
+        NavHost(nav, "home", Modifier.padding(padding).consumeWindowInsets(padding)) {
+            composable("home") { HomeScreen(vm, { nav.navigate("shop") }, { openTab("search") }) }
+            composable("shop") { ShopScreen(vm) }
+            composable("search") { SearchScreen(vm) { nav.navigate("book/$it") } }
+            composable("shelves") { ShelvesScreen(vm) { nav.navigate("book/$it") } }
+            composable("book/{id}") {
+                val id = it.arguments?.getString("id").orEmpty()
+                DetailsScreen(vm, id, { nav.popBackStack() }, { nav.navigate("chat/$id") })
+            }
+            composable("chat/{id}") {
+                ChatScreen(vm, it.arguments?.getString("id").orEmpty()) { nav.popBackStack() }
+            }
+        }
+    }
+}

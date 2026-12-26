@@ -1,0 +1,27 @@
+package kz.team.bookdiary.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kz.team.bookdiary.model.Shelf
+import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.WoodShelf
+
+@Composable
+fun ShelvesScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Text("Мои полки", style = MaterialTheme.typography.headlineSmall)
+        Shelf.entries.forEach { shelf ->
+            val books = vm.booksOn(shelf)
+            Text("${shelf.title} (${books.size})", style = MaterialTheme.typography.titleLarge)
+            WoodShelf(books, "Полка пустая", onOpen)
+        }
+    }
+}
