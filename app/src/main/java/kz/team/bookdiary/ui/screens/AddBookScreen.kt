@@ -29,6 +29,10 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
     var author by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var cover by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var file by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) file = uri
+    }
     var saving by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) cover = uri
@@ -50,10 +54,13 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
         OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Название") })
         OutlinedTextField(author, { author = it }, Modifier.fillMaxWidth(), label = { Text("Автор") })
         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Описание") }, minLines = 3)
+        OutlinedButton({ filePicker.launch(arrayOf("application/pdf", "text/plain")) }, Modifier.fillMaxWidth()) {
+            Text(if (file == null) "📎 Загрузить файл книги (PDF, TXT)" else "✅ Файл выбран")
+        }
         Button(
             {
                 saving = true
-                vm.addOwnBook(title, author, description, cover, onSaved)
+                vm.addOwnBook(title, author, description, cover, file, onSaved)
             },
             Modifier.fillMaxWidth(), enabled = title.isNotBlank() && !saving,
         ) { Text("Поставить на полку") }

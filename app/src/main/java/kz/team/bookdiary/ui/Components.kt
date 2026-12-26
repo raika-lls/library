@@ -1,6 +1,14 @@
 package kz.team.bookdiary.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -59,9 +67,64 @@ fun WoodShelf(books: List<Book>, emptyText: String, onOpen: (String) -> Unit) {
     }
 }
 
+/** Коин в форме нежного сердечка, нарисован на Canvas. */
+@Composable
+fun HeartCoin(size: Dp = 18.dp, filled: Boolean = true, color: Color = Rose) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val path = Path().apply {
+            moveTo(w * 0.5f, h * 0.9f)
+            cubicTo(w * -0.1f, h * 0.5f, w * 0.08f, h * 0.05f, w * 0.5f, h * 0.3f)
+            cubicTo(w * 0.92f, h * 0.05f, w * 1.1f, h * 0.5f, w * 0.5f, h * 0.9f)
+            close()
+        }
+        drawPath(path, color, style = if (filled) Fill else Stroke(width = w * 0.09f))
+    }
+}
+
+@Composable
+fun CoinText(amount: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        HeartCoin()
+        Text(amount)
+    }
+}
+
 @Composable
 fun CoinBadge(coins: Int) {
-    Surface(color = Wheat, shape = RoundedCornerShape(50)) {
-        Text("🪙 $coins", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = Brown)
+    Surface(color = RoseSoft, shape = RoundedCornerShape(50)) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            HeartCoin()
+            Text(coins.toString(), color = Brown)
+        }
+    }
+}
+
+/** Карточка книги: обложка, рейтинг (если есть) и сердечко «в избранное». */
+@Composable
+fun BookCard(book: Book, favorite: Boolean, onFavorite: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.clickable(onClick = onOpen)) {
+        Box(
+            Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(18.dp)).background(Beige),
+            contentAlignment = Alignment.Center,
+        ) {
+            BookCover(book, Modifier.size(100.dp, 146.dp).shadow(8.dp, RoundedCornerShape(6.dp)))
+            book.rating?.let {
+                Surface(Modifier.align(Alignment.TopStart).padding(8.dp), color = Cream, shape = RoundedCornerShape(50)) {
+                    Text("⭐ %.1f".format(it), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 12.sp)
+                }
+            }
+            IconButton(
+                onFavorite,
+                Modifier.align(Alignment.TopEnd).semantics { contentDescription = "В избранное: ${book.title}" },
+            ) { HeartCoin(22.dp, favorite) }
+        }
+        Text(book.title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(book.author, fontSize = 12.sp, color = Wood, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

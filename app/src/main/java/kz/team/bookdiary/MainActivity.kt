@@ -1,6 +1,15 @@
 package kz.team.bookdiary
 
 import android.os.Bundle
+import kz.team.bookdiary.ui.theme.Wheat
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,18 +45,19 @@ private fun App(vm: AppViewModel = viewModel()) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val tabs = listOf(
-        Triple("home", "Уголок", Icons.Filled.Home),
+        Triple("main", "Главная", Icons.Filled.Home),
         Triple("search", "Поиск", Icons.Filled.Search),
+        Triple("home", "Уголок", Icons.Filled.Favorite),
         Triple("shelves", "Полки", Icons.Filled.Menu),
         Triple("awards", "Награды", Icons.Filled.Star),
     )
     fun openTab(target: String) {
-        if (target == "home") {
-            // Всегда возвращаемся на сам уголок, убирая все экраны поверх него
-            nav.popBackStack("home", inclusive = false)
+        if (target == "main") {
+            // Всегда возвращаемся на саму главную, убирая все экраны поверх неё
+            nav.popBackStack("main", inclusive = false)
         } else {
             nav.navigate(target) {
-                popUpTo("home")
+                popUpTo("main")
                 launchSingleTop = true
             }
         }
@@ -59,6 +69,7 @@ private fun App(vm: AppViewModel = viewModel()) {
     val isTab = tabs.any { it.first == route }
     val screenTitle = when (route) {
         "home" -> "Мой уголок"
+        "read/{id}" -> "Чтение"
         "search" -> "Найти книгу"
         "shelves" -> "Мои полки"
         "awards" -> "Мои награды"
@@ -70,7 +81,8 @@ private fun App(vm: AppViewModel = viewModel()) {
 
     Scaffold(topBar = {
         // Заголовок показывает, где вы; стрелка возвращает на шаг назад
-        TopAppBar(
+        // У главной свой заголовок
+        if (route != null && route != "main") TopAppBar(
             title = { Text(screenTitle) },
             navigationIcon = {
                 if (route != null && !isTab) {
@@ -87,13 +99,24 @@ private fun App(vm: AppViewModel = viewModel()) {
                 NavigationBarItem(
                     selected = route == target,
                     onClick = { openTab(target) },
-                    icon = { Icon(icon, label) },
+                    icon = {
+                        if (target == "home") {
+                            // Уголок выделен круглой кнопкой по центру
+                            Box(Modifier.size(46.dp).background(Wheat, CircleShape), Alignment.Center) {
+                                Icon(icon, label, tint = Color.White)
+                            }
+                        } else {
+                            Icon(icon, label)
+                        }
+                    },
                     label = { Text(label) },
                 )
             }
         }
     }) { padding ->
-        NavHost(nav, "home", Modifier.padding(padding).consumeWindowInsets(padding)) {
+        NavHost(nav, "main", Modifier.padding(padding).consumeWindowInsets(padding)) {
+            composable("main") { FeedScreen(vm, { openTab("search") }) { open("book/$it") } }
+            composable("read/{id}") { ReaderScreen(vm, it.arguments?.getString("id").orEmpty()) }
             composable("home") {
                 HomeScreen(vm, { open("shop") }, { openTab("search") }) { open("book/$it") }
             }
@@ -106,7 +129,7 @@ private fun App(vm: AppViewModel = viewModel()) {
             composable("shelves") { ShelvesScreen(vm) { open("book/$it") } }
             composable("book/{id}") {
                 val id = it.arguments?.getString("id").orEmpty()
-                DetailsScreen(vm, id) { open("chat/$id") }
+                DetailsScreen(vm, id, { open("chat/$id") }, { open("read/$id") })
             }
             composable("chat/{id}") {
                 ChatScreen(vm, it.arguments?.getString("id").orEmpty())

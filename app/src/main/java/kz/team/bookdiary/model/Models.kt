@@ -9,6 +9,9 @@ data class Book(
     val coverUrl: String? = null,
     val rating: Double? = null,
     val description: String? = null,
+    val genre: String? = null,
+    val filePath: String? = null,
+    val fileName: String? = null,
 )
 
 enum class Shelf(val title: String) { READING("Читаю"), DONE("Прочитал") }
@@ -23,6 +26,7 @@ data class Achievement(val id: String, val title: String, val reward: Int)
 data class AppData(
     val coins: Int = 0,
     val books: Map<String, Book> = emptyMap(),
+    val favorites: Set<String> = emptySet(),
     val shelves: Map<String, Shelf> = emptyMap(),
     val pagesRead: Map<String, Int> = emptyMap(),
     val rewardedBooks: Set<String> = emptySet(),

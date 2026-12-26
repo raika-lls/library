@@ -70,7 +70,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun onTitleChange(value: String) { _title.value = value }
     fun onAuthorChange(value: String) { _author.value = value }
 
-    fun book(id: String): Book? = _data.value.books[id] ?: _found.value[id]
+    fun book(id: String): Book? = _data.value.books[id] ?: _found.value[id] ?: Catalog.find(id)
 
     fun booksOn(data: AppData, shelf: Shelf): List<Book> =
         data.shelves.filterValues { it == shelf }.keys.mapNotNull { data.books[it] }
@@ -147,9 +147,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addOwnBook(title: String, author: String, description: String, cover: Uri?, onDone: (String) -> Unit) {
+    fun addOwnBook(title: String, author: String, description: String, cover: Uri?, file: Uri?, onDone: (String) -> Unit) {
         viewModelScope.launch {
             val path = cover?.let { withContext(Dispatchers.IO) { storage.copyCover(it) } }
+            val saved = file?.let { withContext(Dispatchers.IO) { storage.copyBookFile(it) } }
             val book = Book(
                 id = "my-${System.currentTimeMillis()}",
                 title = title.trim(),
@@ -158,10 +159,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 pages = 0,
                 coverUrl = path,
                 description = description.trim().ifEmpty { null },
+                filePath = saved?.first,
+                fileName = saved?.second,
             )
             _data.update { Rules.moveToShelf(it.copy(books = it.books + (book.id to book)), book.id, Shelf.READING) }
             onDone(book.id)
         }
+    }
+
+    /** Прикрепляет файл к книге и ставит её на полку «Читаю», если она ещё нигде не стоит. */
+    fun attachFile(id: String, uri: Uri, onError: () -> Unit) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) { storage.copyBookFile(uri) }
+            val book = book(id)
+            if (saved == null || book == null) {
+                onError()
+                return@launch
+            }
+            val updated = book.copy(filePath = saved.first, fileName = saved.second, pages = 0)
+            _data.update {
+                val withBook = it.copy(books = it.books + (id to updated), pagesRead = it.pagesRead - id)
+                if (id in withBook.shelves) withBook else Rules.moveToShelf(withBook, id, Shelf.READING)
+            }
+        }
+    }
+
+    /** Запоминает, на какой странице остановились. */
+    fun savePosition(id: String, page: Int, total: Int) {
+        val book = book(id) ?: return
+        _data.update {
+            it.copy(books = it.books + (id to book.copy(pages = total)), pagesRead = it.pagesRead + (id to page))
+        }
+    }
+
+    fun toggleFavorite(id: String) {
+        val book = book(id) ?: return
+        _data.update { Rules.toggleFavorite(it, book) }
     }
 
     fun moveToShelf(id: String, shelf: Shelf) {

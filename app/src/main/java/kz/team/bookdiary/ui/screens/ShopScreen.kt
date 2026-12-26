@@ -13,13 +13,14 @@ import androidx.compose.ui.unit.sp
 import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.CoinBadge
+import kz.team.bookdiary.ui.CoinText
 
 @Composable
 fun ShopScreen(vm: AppViewModel) {
     val data by vm.data.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text("📗 = ${Rules.COINS_PER_BOOK} 🪙", style = MaterialTheme.typography.titleLarge)
+            CoinText("📗 = ${Rules.COINS_PER_BOOK}")
             CoinBadge(data.coins)
         }
         LazyVerticalGrid(
@@ -38,7 +39,7 @@ fun ShopScreen(vm: AppViewModel) {
                             }
                         } else {
                             Button({ vm.buy(item) }, enabled = data.coins >= item.price) {
-                                Text("🪙 ${item.price}")
+                                CoinText(item.price.toString())
                             }
                         }
                     }

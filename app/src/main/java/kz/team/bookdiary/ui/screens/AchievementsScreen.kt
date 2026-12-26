@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.CoinText
 
 @Composable
 fun AchievementsScreen(vm: AppViewModel) {
@@ -41,7 +42,7 @@ fun AchievementsScreen(vm: AppViewModel) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(if (done) icons[item.id] ?: "🏆" else "🔒", fontSize = 56.sp)
                         Text(item.title, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-                        Text("+${item.reward} 🪙")
+                        CoinText("+${item.reward}")
                     }
                 }
             }
