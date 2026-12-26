@@ -15,14 +15,11 @@ data class Book(
 )
 
 enum class Shelf(val title: String) { READING("Читаю"), DONE("Прочитал") }
-
 data class Decoration(val id: String, val emoji: String, val name: String, val price: Int)
-
 data class Message(val author: String, val text: String, val mine: Boolean)
-
 data class Achievement(val id: String, val title: String, val reward: Int)
 
-/** Всё состояние пользователя. Участник 3 позже сохранит его в Room. */
+/** User preferences and reading progress are stored locally on the device. */
 data class AppData(
     val coins: Int = 0,
     val books: Map<String, Book> = emptyMap(),
@@ -35,4 +32,7 @@ data class AppData(
     val placed: Set<String> = emptySet(),
     val joinedChats: Set<String> = emptySet(),
     val chats: Map<String, List<Message>> = emptyMap(),
+    val stickerPaths: List<String>? = emptyList(),
+    val shelfColor: Int? = 0,
+    val language: String? = "ru",
 )
