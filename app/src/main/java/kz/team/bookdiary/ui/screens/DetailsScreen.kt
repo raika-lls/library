@@ -78,7 +78,7 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
             if (book.filePath != null) {
                 Button(onRead, Modifier.fillMaxWidth()) { Text("📖 Читать") }
             }
-            OutlinedButton({ picker.launch(arrayOf("application/pdf", "text/plain")) }, Modifier.fillMaxWidth()) {
+            OutlinedButton({ picker.launch(arrayOf("application/pdf", "application/epub+zip", "application/octet-stream", "text/plain")) }, Modifier.fillMaxWidth()) {
                 Text(if (book.fileName == null) "📎 Загрузить файл книги (PDF, TXT)" else "📎 ${book.fileName}")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
