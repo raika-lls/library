@@ -66,8 +66,14 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
             }
             if (shelf != null) Text("Сейчас на полке «${shelf.title}»")
 
-            if (book.filePath != null) {
-                Button(onRead, Modifier.fillMaxWidth()) { Text("📖 Читать") }
+            if (book.filePath != null || bookId == "std-kara-soz") {
+                Button(
+                    onClick = {
+                        if (bookId == "std-kara-soz" && book.filePath == null) vm.ensureAbaiBook(onRead)
+                        else onRead()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("📖 Читать офлайн") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button({ vm.moveToShelf(bookId, Shelf.READING) }, Modifier.weight(1f), enabled = shelf != Shelf.READING) {
