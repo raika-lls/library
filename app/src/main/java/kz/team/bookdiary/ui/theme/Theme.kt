@@ -7,12 +7,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 
-val Brick = Color(0xFF8B3A2B)
+val Brick = Color(0xFF75503F)
 val Brown = Color(0xFF5A3A2E)
 val Terracotta = Color(0xFFB0604A)
-val Cream = Color(0xFFF7EFE4)
-val Beige = Color(0xFFEDDFCB)
-val Wheat = Color(0xFFD4A066)
+val Cream = Color(0xFFFDF9F2)
+val Beige = Color(0xFFF5E9D7)
+val Wheat = Color(0xFFC9974A)
+val Sand = Color(0xFFE6CCA6)
+val Rose = Color(0xFFF2A9B6)
+val RoseSoft = Color(0xFFFDECEF)
 val Wood = Color(0xFF6B4432)
 
 private val colors = lightColorScheme(

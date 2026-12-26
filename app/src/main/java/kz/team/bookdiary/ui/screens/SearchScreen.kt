@@ -1,11 +1,8 @@
 package kz.team.bookdiary.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +13,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.ui.AppViewModel
-import kz.team.bookdiary.ui.BookCover
+import kz.team.bookdiary.ui.BookCard
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import kz.team.bookdiary.ui.SearchState
 import kz.team.bookdiary.ui.theme.BookTheme
 
@@ -35,6 +35,7 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
     val title by vm.title.collectAsStateWithLifecycle()
     val author by vm.author.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
+    val data by vm.data.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SearchForm(title, author, vm::onTitleChange, vm::onAuthorChange, vm::search, vm::clearSearch)
@@ -57,20 +58,13 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
                     Text(state.message, color = MaterialTheme.colorScheme.error)
                     Button(vm::retry) { Text("Повторить") }
                 }
-                is SearchState.Success -> LazyColumn(
-                    Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp),
+                is SearchState.Success -> LazyVerticalGrid(
+                    GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.books, key = { it.id }) { book ->
-                        Card(Modifier.fillMaxWidth().clickable { onOpen(book.id) }) {
-                            Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                BookCover(book)
-                                Column {
-                                    Text(book.title, style = MaterialTheme.typography.titleMedium)
-                                    Text(book.author)
-                                    book.rating?.let { Text("⭐ %.1f".format(it)) }
-                                }
-                            }
-                        }
+                        BookCard(book, book.id in data.favorites, { vm.toggleFavorite(book.id) }, { onOpen(book.id) })
                     }
                 }
             }

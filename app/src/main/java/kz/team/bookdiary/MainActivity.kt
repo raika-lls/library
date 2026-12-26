@@ -1,10 +1,21 @@
 package kz.team.bookdiary
 
 import android.os.Bundle
+import kz.team.bookdiary.ui.theme.Wheat
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import kz.team.bookdiary.ui.PhotoHeader
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -14,6 +25,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
@@ -32,22 +44,30 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
 private fun App(vm: AppViewModel = viewModel()) {
+    val user by vm.user.collectAsStateWithLifecycle()
+    if (user == null) {
+        Surface(Modifier.fillMaxSize()) { AuthScreen(vm) }
+        return
+    }
+    val data by vm.data.collectAsStateWithLifecycle()
+    val kk = data.language == "kk"
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val tabs = listOf(
-        Triple("home", "Уголок", Icons.Filled.Home),
-        Triple("search", "Поиск", Icons.Filled.Search),
-        Triple("shelves", "Полки", Icons.Filled.Menu),
-        Triple("awards", "Награды", Icons.Filled.Star),
+        Triple("main", if (kk) "Басты" else "Главная", Icons.Filled.Home),
+        Triple("search", if (kk) "Іздеу" else "Поиск", Icons.Filled.Search),
+        Triple("home", if (kk) "Бұрышым" else "Уголок", Icons.Filled.Favorite),
+        Triple("shelves", if (kk) "Сөрелер" else "Полки", Icons.Filled.Menu),
+        Triple("awards", if (kk) "Марапаттар" else "Награды", Icons.Filled.Star),
     )
     fun openTab(target: String) {
-        if (target == "home") {
-            // Всегда возвращаемся на сам уголок, убирая все экраны поверх него
-            nav.popBackStack("home", inclusive = false)
+        if (target == "main") {
+            // Всегда возвращаемся на саму главную, убирая все экраны поверх неё
+            nav.popBackStack("main", inclusive = false)
         } else {
             nav.navigate(target) {
-                popUpTo("home")
+                popUpTo("main")
                 launchSingleTop = true
             }
         }
@@ -58,19 +78,28 @@ private fun App(vm: AppViewModel = viewModel()) {
 
     val isTab = tabs.any { it.first == route }
     val screenTitle = when (route) {
-        "home" -> "Мой уголок"
-        "search" -> "Найти книгу"
-        "shelves" -> "Мои полки"
-        "awards" -> "Мои награды"
-        "shop" -> "Магазин украшений"
-        "add" -> "Своя книга"
-        "chat/{id}" -> "Группа книги"
-        else -> "О книге"
+        "home" -> if (kk) "Менің бұрышым" else "Мой уголок"
+        "read/{id}" -> if (kk) "Оқу" else "Чтение"
+        "search" -> if (kk) "Кітап іздеу" else "Найти книгу"
+        "shelves" -> if (kk) "Сөрелерім" else "Мои полки"
+        "awards" -> if (kk) "Марапаттарым" else "Мои награды"
+        "shop" -> if (kk) "Әшекейлер дүкені" else "Магазин украшений"
+        "add" -> if (kk) "Кітап қосу" else "Своя книга"
+        "chat/{id}" -> if (kk) "Кітап тобы" else "Группа книги"
+        else -> if (kk) "Кітап туралы" else "О книге"
     }
 
     Scaffold(topBar = {
         // Заголовок показывает, где вы; стрелка возвращает на шаг назад
-        TopAppBar(
+        // У главной свой заголовок
+        val header = when (route) {
+            "search" -> R.drawable.header_old
+            "shelves" -> R.drawable.header_shelf
+            "awards" -> R.drawable.header_old
+            else -> null
+        }
+        if (header != null) PhotoHeader(header, screenTitle, height = 150.dp)
+        else if (route != null && route != "main") TopAppBar(
             title = { Text(screenTitle) },
             navigationIcon = {
                 if (route != null && !isTab) {
@@ -87,13 +116,24 @@ private fun App(vm: AppViewModel = viewModel()) {
                 NavigationBarItem(
                     selected = route == target,
                     onClick = { openTab(target) },
-                    icon = { Icon(icon, label) },
+                    icon = {
+                        if (target == "home") {
+                            // Уголок выделен круглой кнопкой по центру
+                            Box(Modifier.size(46.dp).background(Wheat, CircleShape), Alignment.Center) {
+                                Icon(icon, label, tint = Color.White)
+                            }
+                        } else {
+                            Icon(icon, label)
+                        }
+                    },
                     label = { Text(label) },
                 )
             }
         }
     }) { padding ->
-        NavHost(nav, "home", Modifier.padding(padding).consumeWindowInsets(padding)) {
+        NavHost(nav, "main", Modifier.padding(padding).consumeWindowInsets(padding)) {
+            composable("main") { FeedScreen(vm, { openTab("search") }) { open("book/$it") } }
+            composable("read/{id}") { ReaderScreen(vm, it.arguments?.getString("id").orEmpty()) }
             composable("home") {
                 HomeScreen(vm, { open("shop") }, { openTab("search") }) { open("book/$it") }
             }
@@ -106,7 +146,7 @@ private fun App(vm: AppViewModel = viewModel()) {
             composable("shelves") { ShelvesScreen(vm) { open("book/$it") } }
             composable("book/{id}") {
                 val id = it.arguments?.getString("id").orEmpty()
-                DetailsScreen(vm, id) { open("chat/$id") }
+                DetailsScreen(vm, id, { open("chat/$id") }, { open("read/$id") })
             }
             composable("chat/{id}") {
                 ChatScreen(vm, it.arguments?.getString("id").orEmpty())

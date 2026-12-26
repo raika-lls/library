@@ -39,6 +39,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _data = MutableStateFlow(storage.load())
     val data: StateFlow<AppData> = _data.asStateFlow()
 
+    private val _user = MutableStateFlow(storage.user)
+    val user: StateFlow<String?> = _user.asStateFlow()
+
+    private val _authError = MutableStateFlow<String?>(null)
+    val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    private val _authBusy = MutableStateFlow(false)
+    val authBusy: StateFlow<Boolean> = _authBusy.asStateFlow()
+
+    fun register(name: String, password: String, repeat: String) =
+        enter(Auth.check(name, password, repeat)) { storage.register(name, password) }
+
+    fun login(name: String, password: String) =
+        enter(Auth.check(name, password)) { storage.login(name, password) }
+
+    fun clearAuthError() { _authError.value = null }
+
+    private fun enter(invalid: String?, action: () -> String?) {
+        _authError.value = invalid
+        if (invalid != null || _authBusy.value) return
+        _authBusy.value = true
+        viewModelScope.launch {
+            // Хеширование пароля идёт не на главном потоке
+            val error = withContext(Dispatchers.Default) { action() }
+            _authError.value = error
+            if (error == null) {
+                _data.value = storage.load()
+                _user.value = storage.user
+            }
+            _authBusy.value = false
+        }
+    }
+
+    fun logout() {
+        clearSearch()
+        _found.value = emptyMap()
+        storage.logout()
+        _user.value = null
+        _data.value = AppData()
+    }
+
     private val _searchState = MutableStateFlow<SearchState>(SearchState.Idle)
     val searchState: StateFlow<SearchState> = _searchState.asStateFlow()
 
@@ -70,7 +111,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun onTitleChange(value: String) { _title.value = value }
     fun onAuthorChange(value: String) { _author.value = value }
 
-    fun book(id: String): Book? = _data.value.books[id] ?: _found.value[id]
+    fun book(id: String): Book? = _data.value.books[id] ?: _found.value[id] ?: Catalog.find(id)
 
     fun booksOn(data: AppData, shelf: Shelf): List<Book> =
         data.shelves.filterValues { it == shelf }.keys.mapNotNull { data.books[it] }
@@ -147,9 +188,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addOwnBook(title: String, author: String, description: String, cover: Uri?, onDone: (String) -> Unit) {
+    fun addOwnBook(title: String, author: String, description: String, cover: Uri?, file: Uri?, onDone: (String) -> Unit) {
         viewModelScope.launch {
             val path = cover?.let { withContext(Dispatchers.IO) { storage.copyCover(it) } }
+            val saved = file?.let { withContext(Dispatchers.IO) { storage.copyBookFile(it) } }
             val book = Book(
                 id = "my-${System.currentTimeMillis()}",
                 title = title.trim(),
@@ -158,10 +200,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 pages = 0,
                 coverUrl = path,
                 description = description.trim().ifEmpty { null },
+                filePath = saved?.first,
+                fileName = saved?.second,
             )
             _data.update { Rules.moveToShelf(it.copy(books = it.books + (book.id to book)), book.id, Shelf.READING) }
             onDone(book.id)
         }
+    }
+
+    /** Прикрепляет файл к книге и ставит её на полку «Читаю», если она ещё нигде не стоит. */
+    fun attachFile(id: String, uri: Uri, onError: () -> Unit) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) { storage.copyBookFile(uri) }
+            val book = book(id)
+            if (saved == null || book == null) {
+                onError()
+                return@launch
+            }
+            val updated = book.copy(filePath = saved.first, fileName = saved.second, pages = 0)
+            _data.update {
+                val withBook = it.copy(books = it.books + (id to updated), pagesRead = it.pagesRead - id)
+                if (id in withBook.shelves) withBook else Rules.moveToShelf(withBook, id, Shelf.READING)
+            }
+        }
+    }
+
+    /** Запоминает, на какой странице остановились. */
+    fun savePosition(id: String, page: Int, total: Int) {
+        val book = book(id) ?: return
+        _data.update {
+            it.copy(books = it.books + (id to book.copy(pages = total)), pagesRead = it.pagesRead + (id to page))
+        }
+    }
+
+    /** Открыли книгу читать: она попадает на полку «Читаю», если ещё нигде не стоит. */
+    fun startReading(id: String) {
+        if (id !in _data.value.shelves) moveToShelf(id, Shelf.READING)
+    }
+
+    fun toggleFavorite(id: String) {
+        val book = book(id) ?: return
+        _data.update { Rules.toggleFavorite(it, book) }
     }
 
     fun moveToShelf(id: String, shelf: Shelf) {
@@ -178,4 +257,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _data.update { it.copy(books = it.books + (id to book), joinedChats = it.joinedChats + id) }
     }
     fun send(id: String, text: String) = _data.update { Rules.send(it, id, text) }
+    fun setLanguage(language: String) {
+        _data.update { it.copy(language = language) }
+    }
+
+    fun setShelfColor(index: Int) {
+        _data.update { it.copy(shelfColor = index.coerceIn(0, 5)) }
+    }
+
+    fun addSticker(uri: Uri) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) { storage.copySticker(uri) } ?: return@launch
+            _data.update { it.copy(stickerPaths = it.stickerPaths.orEmpty() + saved) }
+        }
+    }
+
+    fun removeSticker(path: String) {
+        _data.update { it.copy(stickerPaths = it.stickerPaths.orEmpty() - path) }
+    }
 }

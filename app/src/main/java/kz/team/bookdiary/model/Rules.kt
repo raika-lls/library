@@ -35,6 +35,10 @@ object Rules {
 
     fun remove(data: AppData, bookId: String) = data.copy(shelves = data.shelves - bookId)
 
+    fun toggleFavorite(data: AppData, book: Book): AppData =
+        if (book.id in data.favorites) data.copy(favorites = data.favorites - book.id)
+        else data.copy(favorites = data.favorites + book.id, books = data.books + (book.id to book))
+
     fun buy(data: AppData, item: Decoration): AppData {
         if (item.id in data.owned || data.coins < item.price) return data
         return data.copy(
