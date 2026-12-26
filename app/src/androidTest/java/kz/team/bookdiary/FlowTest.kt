@@ -69,7 +69,7 @@ class FlowTest {
         rule.onNodeWithContentDescription("Добавить книгу").performClick()
         see("Найти книгу")
         shot("07-search")
-        rule.onNodeWithText("Добавить свою", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Добавить свою", substring = true).performClick()
         waitFor("Своя книга")
         shot("08-add")
         back()
