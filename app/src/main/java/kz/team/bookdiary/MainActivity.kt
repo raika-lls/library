@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
@@ -35,12 +36,19 @@ private fun App(vm: AppViewModel = viewModel()) {
     val tabs = listOf(
         Triple("home", "Уголок", Icons.Filled.Home),
         Triple("search", "Поиск", Icons.Filled.Search),
-        Triple("shelves", "Полки", Icons.Filled.Star),
+        Triple("shelves", "Полки", Icons.Filled.Menu),
+        Triple("awards", "Награды", Icons.Filled.Star),
     )
-    fun openTab(target: String) = nav.navigate(target) {
-        popUpTo("home") { saveState = true }
-        launchSingleTop = true
-        restoreState = true
+    fun openTab(target: String) {
+        if (target == "home") {
+            // Всегда возвращаемся на сам уголок, убирая все экраны поверх него
+            nav.popBackStack("home", inclusive = false)
+        } else {
+            nav.navigate(target) {
+                popUpTo("home")
+                launchSingleTop = true
+            }
+        }
     }
 
     Scaffold(bottomBar = {
@@ -56,8 +64,11 @@ private fun App(vm: AppViewModel = viewModel()) {
         }
     }) { padding ->
         NavHost(nav, "home", Modifier.padding(padding).consumeWindowInsets(padding)) {
-            composable("home") { HomeScreen(vm, { nav.navigate("shop") }, { openTab("search") }) }
-            composable("shop") { ShopScreen(vm) }
+            composable("home") {
+                HomeScreen(vm, { nav.navigate("shop") }, { openTab("search") }) { nav.navigate("book/$it") }
+            }
+            composable("shop") { ShopScreen(vm) { nav.popBackStack() } }
+            composable("awards") { AchievementsScreen(vm) }
             composable("search") { SearchScreen(vm) { nav.navigate("book/$it") } }
             composable("shelves") { ShelvesScreen(vm) { nav.navigate("book/$it") } }
             composable("book/{id}") {
