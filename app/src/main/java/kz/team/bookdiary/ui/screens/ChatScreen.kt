@@ -1,5 +1,6 @@
 package kz.team.bookdiary.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,7 +16,8 @@ import kz.team.bookdiary.ui.AppViewModel
 @Composable
 fun ChatScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit) {
     val book = vm.book(bookId) ?: return
-    val messages = vm.data.chats[bookId].orEmpty()
+    val data by vm.data.collectAsStateWithLifecycle()
+    val messages = data.chats[bookId].orEmpty()
     val listState = rememberLazyListState()
     var draft by rememberSaveable { mutableStateOf("") }
 
@@ -44,7 +46,7 @@ fun ChatScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit) {
                 }
             }
         }
-        if (bookId in vm.data.joinedChats) {
+        if (bookId in data.joinedChats) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text("Сообщение") })
                 Button({ vm.send(bookId, draft); draft = "" }, enabled = draft.isNotBlank()) { Text("➤") }

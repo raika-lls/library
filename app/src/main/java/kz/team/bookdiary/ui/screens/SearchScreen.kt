@@ -1,5 +1,9 @@
 package kz.team.bookdiary.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.tooling.preview.Preview
+import kz.team.bookdiary.ui.theme.BookTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,16 +20,21 @@ import kz.team.bookdiary.ui.SearchState
 
 @Composable
 fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
+    val title by vm.title.collectAsStateWithLifecycle()
+    val author by vm.author.collectAsStateWithLifecycle()
+    val searchState by vm.searchState.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Поиск книг", style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(vm.title, { vm.title = it }, Modifier.fillMaxWidth(), label = { Text("Название") }, singleLine = true)
-        OutlinedTextField(vm.author, { vm.author = it }, Modifier.fillMaxWidth(), label = { Text("Автор") }, singleLine = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(vm::search) { Text("Найти") }
-            OutlinedButton({ onOpen(DemoBookSource.books.random().id) }) { Text("🎲 Что почитать?") }
-        }
+        SearchForm(
+            title = title,
+            author = author,
+            onTitleChange = vm::onTitleChange,
+            onAuthorChange = vm::onAuthorChange,
+            onSearch = vm::search,
+            onRandom = { onOpen(DemoBookSource.books.random().id) },
+        )
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            when (val state = vm.searchState) {
+            when (val state = searchState) {
                 SearchState.Idle -> Text("Введите название или автора")
                 SearchState.Loading -> CircularProgressIndicator()
                 SearchState.Empty -> Text("Ничего не найдено")
@@ -52,4 +61,30 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
             }
         }
     }
+}
+
+/** Stateless composable: состояние поднято наверх (state hoisting, лекция 11). */
+@Composable
+fun SearchForm(
+    title: String,
+    author: String,
+    onTitleChange: (String) -> Unit,
+    onAuthorChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onRandom: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(title, onTitleChange, Modifier.fillMaxWidth(), label = { Text("Название") }, singleLine = true)
+        OutlinedTextField(author, onAuthorChange, Modifier.fillMaxWidth(), label = { Text("Автор") }, singleLine = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onSearch) { Text("Найти") }
+            OutlinedButton(onRandom) { Text("🎲 Что почитать?") }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SearchFormPreview() {
+    BookTheme { SearchForm("Абай", "", {}, {}, {}, {}) }
 }

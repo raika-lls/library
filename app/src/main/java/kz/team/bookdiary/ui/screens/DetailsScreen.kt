@@ -1,5 +1,6 @@
 package kz.team.bookdiary.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -22,7 +23,8 @@ import kz.team.bookdiary.ui.theme.*
 @Composable
 fun DetailsScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit, onChat: () -> Unit) {
     val book = vm.book(bookId) ?: return
-    val shelf = vm.data.shelves[bookId]
+    val data by vm.data.collectAsStateWithLifecycle()
+    val shelf = data.shelves[bookId]
     val context = LocalContext.current
     var celebrate by remember { mutableStateOf(false) }
 
@@ -42,12 +44,12 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onBack: () -> Unit, onChat: 
                 Text("Читаю")
             }
             Button({
-                if (bookId !in vm.data.rewardedBooks) celebrate = true
+                if (bookId !in data.rewardedBooks) celebrate = true
                 vm.moveToShelf(bookId, Shelf.DONE)
             }, Modifier.fillMaxWidth(), enabled = shelf != Shelf.DONE) { Text("Прочитал") }
 
             if (shelf == Shelf.READING) {
-                val page = vm.data.pagesRead[bookId] ?: 0
+                val page = data.pagesRead[bookId] ?: 0
                 LinearProgressIndicator(progress = { page / book.pages.toFloat() }, Modifier.fillMaxWidth())
                 Text("Страница $page из ${book.pages}")
                 Slider(page.toFloat(), { vm.setPages(bookId, it.toInt()) }, valueRange = 0f..book.pages.toFloat())

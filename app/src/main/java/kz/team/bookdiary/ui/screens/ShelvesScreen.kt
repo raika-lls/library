@@ -1,5 +1,7 @@
 package kz.team.bookdiary.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,13 +15,14 @@ import kz.team.bookdiary.ui.WoodShelf
 
 @Composable
 fun ShelvesScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
+    val data by vm.data.collectAsStateWithLifecycle()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Text("Мои полки", style = MaterialTheme.typography.headlineSmall)
         Shelf.entries.forEach { shelf ->
-            val books = vm.booksOn(shelf)
+            val books = vm.booksOn(data, shelf)
             Text("${shelf.title} (${books.size})", style = MaterialTheme.typography.titleLarge)
             WoodShelf(books, "Полка пустая", onOpen)
         }

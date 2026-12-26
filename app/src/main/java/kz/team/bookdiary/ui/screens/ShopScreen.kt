@@ -1,5 +1,7 @@
 package kz.team.bookdiary.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
@@ -14,7 +16,7 @@ import kz.team.bookdiary.ui.CoinBadge
 
 @Composable
 fun ShopScreen(vm: AppViewModel) {
-    val data = vm.data
+    val data by vm.data.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text("Украшения", style = MaterialTheme.typography.headlineSmall)
@@ -26,7 +28,7 @@ fun ShopScreen(vm: AppViewModel) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(Rules.decorations, key = { it.id }) { item ->
+            items(Rules.decorations.sortedBy { it.price }, key = { it.id }) { item ->
                 Card {
                     Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(item.emoji, fontSize = 40.sp)

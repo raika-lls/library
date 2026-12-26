@@ -1,5 +1,7 @@
 package kz.team.bookdiary.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,7 +23,10 @@ import kz.team.bookdiary.ui.theme.Wood
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(vm: AppViewModel, onShop: () -> Unit, onSearch: () -> Unit) {
-    val data = vm.data
+    val data by vm.data.collectAsStateWithLifecycle()
+    // Статистика через операции с коллекциями (лекция 4)
+    val counts = data.shelves.values.groupingBy { it }.eachCount()
+    val pagesDone = vm.booksOn(data, Shelf.DONE).sumOf { it.pages }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -43,7 +48,8 @@ fun HomeScreen(vm: AppViewModel, onShop: () -> Unit, onSearch: () -> Unit) {
             Box(Modifier.fillMaxWidth().height(14.dp).background(Wood, RoundedCornerShape(4.dp)))
         }
         Button(onShop, Modifier.fillMaxWidth()) { Text("Украсить уголок") }
-        Text("Прочитано книг: ${vm.booksOn(Shelf.DONE).size}")
+        Text("Читаю: ${counts[Shelf.READING] ?: 0}. Прочитано: ${counts[Shelf.DONE] ?: 0}")
+        Text("Страниц в прочитанных книгах: $pagesDone")
         Text("Достижения", style = MaterialTheme.typography.titleLarge)
         Rules.achievements.forEach {
             val done = it.id in data.achievements
