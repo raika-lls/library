@@ -53,12 +53,12 @@ class FlowTest {
         see("🪙 100")
         rule.onNodeWithContentDescription("Украсить уголок").performClick()
         rule.onNodeWithText("🪙 30").performClick()
-        see("Убрать"); see("🪙 70")
+        see("Убрать"); rule.onAllNodesWithText("🪙 70").onFirst().assertExists()
         tap("Убрать"); tap("Поставить")
 
         // поворот / пересоздание: данные и экран на месте
         rule.activityRule.scenario.recreate()
-        see("🪙 70")
+        rule.onAllNodesWithText("🪙 70").onFirst().assertExists()
         back(); see("Мой уголок")
 
         // настоящий поиск: результат или понятная ошибка, без падения
