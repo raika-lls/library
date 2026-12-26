@@ -211,4 +211,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _data.update { it.copy(books = it.books + (id to book), joinedChats = it.joinedChats + id) }
     }
     fun send(id: String, text: String) = _data.update { Rules.send(it, id, text) }
+    fun setLanguage(language: String) {
+        _data.update { it.copy(language = language) }
+    }
+
+    fun setShelfColor(index: Int) {
+        _data.update { it.copy(shelfColor = index.coerceIn(0, 5)) }
+    }
+
+    fun addSticker(uri: Uri) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) { storage.copySticker(uri) } ?: return@launch
+            _data.update { it.copy(stickerPaths = it.stickerPaths.orEmpty() + saved) }
+        }
+    }
+
+    fun removeSticker(path: String) {
+        _data.update { it.copy(stickerPaths = it.stickerPaths.orEmpty() - path) }
+    }
 }
