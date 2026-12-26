@@ -3,6 +3,7 @@ package kz.team.bookdiary
 import android.os.Bundle
 import kz.team.bookdiary.ui.theme.Wheat
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Favorite
@@ -126,7 +127,7 @@ private fun App(vm: AppViewModel = viewModel()) {
                             Icon(icon, label)
                         }
                     },
-                    label = { Text(label) },
+                    label = { Text(label, fontSize = 10.sp, letterSpacing = 0.sp, maxLines = 1, softWrap = false) },
                 )
             }
         }
