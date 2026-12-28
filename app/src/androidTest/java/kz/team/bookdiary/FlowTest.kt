@@ -110,6 +110,7 @@ class FlowTest {
         waitFor("Кітап қосу")
         shot("08-add")
         back()
+        back()
         tap("Сөрелер"); see("Сөрелерім")
         shell("pm grant kz.team.bookdiary android.permission.POST_NOTIFICATIONS")
         rule.onNodeWithContentDescription("Еске салу").performClick()
