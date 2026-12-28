@@ -166,7 +166,7 @@ private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
     if (spine != null) {
         AsyncImage(
             spine, book.title,
-            Modifier.size(width = maxHeight * 0.2f, height = maxHeight * 1.2f)
+            Modifier.size(width = maxHeight * 0.25f, height = maxHeight * 1.12f)
                 .clickable(onClickLabel = book.title, onClick = onClick),
             contentScale = ContentScale.FillBounds,
         )
