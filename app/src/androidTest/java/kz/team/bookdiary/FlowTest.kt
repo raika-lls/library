@@ -115,7 +115,8 @@ class FlowTest {
         enter("Aisha", "secret123")
         scrollTap("Войти")
         waitFor("Искать книги")
-        rule.onAllNodesWithText("40").onFirst().assertExists()
+        // 50 за книгу + 30 за первую книгу + 20 за первое сообщение − 40 за цветок
+        rule.onAllNodesWithText("60").onFirst().assertExists()
         rule.activityRule.scenario.recreate()
         waitFor("Искать книги")
     }
