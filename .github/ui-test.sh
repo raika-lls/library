@@ -14,6 +14,10 @@ adb push prefs.xml /data/local/tmp/prefs.xml
 adb shell run-as $app mkdir -p shared_prefs
 adb shell run-as $app cp /data/local/tmp/prefs.xml shared_prefs/bookdiary.xml
 adb shell monkey -p $app -c android.intent.category.LAUNCHER --throttle 100 --pct-syskeys 0 -s 7 3000 | tail -5
+# Поворот пересоздаёт Activity: старая должна уйти из памяти
+adb shell am start -n $app/.MainActivity
+adb shell settings put system accelerometer_rotation 0
+for turn in 1 0 1 0; do adb shell settings put system user_rotation $turn; sleep 3; done
 adb shell input keyevent KEYCODE_HOME
 sleep 30
 adb shell am start -n $app/leakcanary.internal.activity.LeakLauncherActivity
