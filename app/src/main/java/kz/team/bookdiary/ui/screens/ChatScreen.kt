@@ -26,7 +26,7 @@ fun ChatScreen(vm: AppViewModel, bookId: String) {
 
     Column(Modifier.fillMaxSize().padding(16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(vm.book(bookId)?.title.orEmpty(), style = MaterialTheme.typography.titleLarge)
-        if (messages.isEmpty()) Text("💬 Сообщений пока нет. Напишите первым.")
+        if (messages.isEmpty()) Text("💬 Әзірге хабарлама жоқ. Бірінші болып жазыңыз.")
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { message ->
                 Box(Modifier.fillMaxWidth(), if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
@@ -47,11 +47,11 @@ fun ChatScreen(vm: AppViewModel, bookId: String) {
         }
         if (bookId in data.joinedChats) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text("Сообщение") })
+                OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text("Хабарлама") })
                 Button({ vm.send(bookId, draft); draft = "" }, enabled = draft.isNotBlank()) { Text("➤") }
             }
         } else {
-            Button({ vm.join(bookId) }, Modifier.fillMaxWidth()) { Text("Присоединиться к обсуждению") }
+            Button({ vm.join(bookId) }, Modifier.fillMaxWidth()) { Text("Талқылауға қосылу") }
         }
     }
 }

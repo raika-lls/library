@@ -27,8 +27,8 @@ import kz.team.bookdiary.ui.*
 import kz.team.bookdiary.ui.theme.*
 import java.time.LocalDate
 
-private const val ALL = "Все"
-private const val FAVORITES = "Избранное"
+private const val ALL = "Барлығы"
+private const val FAVORITES = "Таңдаулылар"
 private const val KAZAKH = "Қазақ әдебиеті"
 private val kazakhGenres = setOf(KAZAKH, "Тарихи роман", "Роман", "Психологиялық роман", "Повесть", "Махаббат романы", "Балалар әдебиеті", "Философия", "Поэзия")
 
@@ -54,7 +54,7 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
     ) {
         item {
             Box {
-                PhotoHeader(R.drawable.header_book, "Книжный уголок", height = 190.dp, subtitle = "С возвращением ✨")
+                PhotoHeader(R.drawable.header_book, "Кітап бұрышы", height = 190.dp, subtitle = "Қайта келгеніңе қуаныштымыз ✨")
                 Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp)) { CoinBadge(data.coins) }
             }
         }
@@ -67,7 +67,7 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
             ) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Search, null, tint = Wood)
-                    Text("Искать книги, авторов…", color = Wood.copy(alpha = 0.7f))
+                    Text("Кітап, автор іздеу…", color = Wood.copy(alpha = 0.7f))
                     Spacer(Modifier.weight(1f))
                     Text("☷", color = Wheat)
                 }
@@ -82,17 +82,17 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Surface(color = Cream.copy(alpha = 0.9f), shape = RoundedCornerShape(50)) {
-                        Text("✦ КІТАП КҮНІ · КНИГА ДНЯ", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Brown, style = MaterialTheme.typography.labelSmall)
+                        Text("✦ КҮН КІТАБЫ", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Brown, style = MaterialTheme.typography.labelSmall)
                     }
                     Text(today.title, style = MaterialTheme.typography.titleLarge, color = Brown, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(today.author, style = MaterialTheme.typography.bodySmall, color = Wood)
-                    Text("Подробнее  →", color = Brick, style = MaterialTheme.typography.labelLarge)
+                    Text("Толығырақ  →", color = Brick, style = MaterialTheme.typography.labelLarge)
                 }
                 BookCover(today, Modifier.size(104.dp, 148.dp))
             }
         }
         item {
-            Text("Жанры", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, color = Brown)
+            Text("Жанрлар", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, color = Brown)
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(listOf(ALL, KAZAKH, FAVORITES) + Catalog.genres.distinct()) { name ->
                     FilterChip(
@@ -109,7 +109,7 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
             val preview = shown - full.toSet()
             if (shown.isEmpty()) {
                 Text(
-                    if (genre == FAVORITES) "Добавьте книги в избранное, нажав на сердечко." else "Здесь пока нет книг.",
+                    if (genre == FAVORITES) "Жүрекшені басып, кітапты таңдаулыға қосыңыз." else "Мұнда әзірге кітап жоқ.",
                     Modifier.padding(horizontal = 18.dp), color = Wood,
                 )
             }
@@ -123,11 +123,11 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
                     }
                 }
             }
-            row("📖 Читать прямо сейчас", full)
-            row("Пока только описание", preview)
+            row("📖 Қазір оқуға болады", full)
+            row("Әзірге тек сипаттама", preview)
         }
         if (reading.isNotEmpty()) {
-            item { Text("Продолжить чтение", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, color = Brown) }
+            item { Text("Оқуды жалғастыру", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleLarge, color = Brown) }
             items(reading, key = { "reading-" + it.id }) { book ->
                 Card(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onOpen(book.id) },

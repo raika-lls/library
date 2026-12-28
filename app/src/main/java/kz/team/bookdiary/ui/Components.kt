@@ -123,7 +123,7 @@ fun BookCard(book: Book, favorite: Boolean, onFavorite: () -> Unit, onOpen: () -
             }
             IconButton(
                 onFavorite,
-                Modifier.align(Alignment.TopEnd).semantics { contentDescription = "В избранное: ${book.title}" },
+                Modifier.align(Alignment.TopEnd).semantics { contentDescription = "Таңдаулыға: ${book.title}" },
             ) { HeartCoin(22.dp, favorite) }
         }
         Text(book.title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

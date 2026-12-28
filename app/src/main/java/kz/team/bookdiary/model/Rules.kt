@@ -5,19 +5,19 @@ object Rules {
     const val COINS_PER_BOOK = 50
 
     val achievements = listOf(
-        Achievement("first_book", "Первая прочитанная книга", 30),
-        Achievement("three_books", "Три прочитанные книги", 100),
-        Achievement("first_message", "Первое сообщение в чате", 20),
+        Achievement("first_book", "Алғашқы оқылған кітап", 30),
+        Achievement("three_books", "Үш кітап оқылды", 100),
+        Achievement("first_message", "Чаттағы алғашқы хабарлама", 20),
     )
 
     val decorations = listOf(
-        Decoration("plant", "🪴", "Цветок", 40),
-        Decoration("candle", "🕯️", "Свеча", 30),
-        Decoration("tea", "☕", "Чашка чая", 50),
-        Decoration("cat", "🐈", "Кот", 120),
-        Decoration("picture", "🖼️", "Картина", 80),
-        Decoration("bear", "🧸", "Мишка", 70),
-        Decoration("moon", "🌙", "Ночник", 90),
+        Decoration("plant", "🪴", "Гүл", 40),
+        Decoration("candle", "🕯️", "Шырақ", 30),
+        Decoration("tea", "☕", "Бір кесе шай", 50),
+        Decoration("cat", "🐈", "Мысық", 120),
+        Decoration("picture", "🖼️", "Сурет", 80),
+        Decoration("bear", "🧸", "Аю", 70),
+        Decoration("moon", "🌙", "Түнгі шам", 90),
         Decoration("radio", "📻", "Радио", 100),
     )
 
@@ -56,7 +56,7 @@ object Rules {
 
     fun send(data: AppData, bookId: String, text: String): AppData {
         if (text.isBlank() || bookId !in data.joinedChats) return data
-        val messages = data.chats[bookId].orEmpty() + Message("Вы", text.trim(), true)
+        val messages = data.chats[bookId].orEmpty() + Message("Сіз", text.trim(), true)
         return grantAchievements(data.copy(chats = data.chats + (bookId to messages)))
     }
 

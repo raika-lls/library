@@ -19,6 +19,11 @@ class Storage(private val context: Context) {
     /** У каждого пользователя свои полки, коины и уголок. */
     fun load(): AppData = user?.let { read("data:$it") } ?: AppData()
 
+    fun otherAccounts(): List<String> =
+        prefs.all.keys.filter { it.startsWith("password:") }.map { it.removePrefix("password:") }.filter { it != user }.sorted()
+
+    fun dataOf(name: String): AppData = read("data:$name") ?: AppData()
+
     fun save(data: AppData) {
         val name = user ?: return
         prefs.edit().putString("data:$name", gson.toJson(data)).apply()
@@ -30,7 +35,7 @@ class Storage(private val context: Context) {
     /** Возвращает текст ошибки или null. */
     fun register(name: String, password: String): String? {
         val id = Auth.key(name)
-        if (prefs.contains("password:$id")) return "Такой никнейм или номер уже занят"
+        if (prefs.contains("password:$id")) return "Бұл никнейм немесе нөмір тіркелген"
         val edit = prefs.edit().putString("password:$id", Auth.hash(password)).putString("user", id)
         // Первый аккаунт получает то, что было в приложении до появления входа
         prefs.getString("data", null)?.let { edit.putString("data:$id", it).remove("data") }
@@ -42,7 +47,7 @@ class Storage(private val context: Context) {
     fun login(name: String, password: String): String? {
         val id = Auth.key(name)
         val stored = prefs.getString("password:$id", null)
-        if (stored == null || !Auth.verify(password, stored)) return "Неверный логин или пароль"
+        if (stored == null || !Auth.verify(password, stored)) return "Логин немесе құпиясөз қате"
         prefs.edit().putString("user", id).apply()
         user = id
         return null

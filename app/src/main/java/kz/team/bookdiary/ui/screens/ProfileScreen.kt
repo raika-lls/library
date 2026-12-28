@@ -34,7 +34,7 @@ fun ProfileScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
     var editing by rememberSaveable { mutableStateOf(false) }
     // Номер телефона в профиле не показывается
     val nick = user?.takeUnless { Auth.isPhone(it) }
-    val name = data.displayName ?: nick ?: "Читатель"
+    val name = data.displayName ?: nick ?: "Оқырман"
     val done = vm.booksOn(data, Shelf.DONE)
     val reviews = data.reviews.orEmpty()
 
@@ -47,40 +47,40 @@ fun ProfileScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(data, name)
                 Row(Modifier.weight(1f), Arrangement.SpaceEvenly) {
-                    Count(done.size, "Прочитано")
-                    Count(reviews.size, "Отзывы")
-                    Count(reviews.values.count { it.recommend }, "Советую")
+                    Count(done.size, "Оқылды")
+                    Count(reviews.size, "Пікірлер")
+                    Count(reviews.values.count { it.recommend }, "Ұсынамын")
                 }
             }
             Text(name, style = MaterialTheme.typography.titleMedium, color = Brown)
             nick?.let { Text("@$it", color = Wood, style = MaterialTheme.typography.bodySmall) }
             data.bio?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button({ editing = true }, Modifier.weight(1f)) { Text("Изменить профиль") }
-                OutlinedButton({ vm.logout() }) { Text("Выйти") }
+                Button({ editing = true }, Modifier.weight(1f)) { Text("Профильді өзгерту") }
+                OutlinedButton({ vm.logout() }) { Text("Шығу") }
             }
         }
         TabRow(tab) {
-            listOf("Уголок", "Отзывы", "Прочитано").forEachIndexed { i, title ->
+            listOf("Бұрыш", "Пікірлер", "Оқылды").forEachIndexed { i, title ->
                 Tab(tab == i, { tab = i }, text = { Text(title) })
             }
         }
         when (tab) {
             0 -> CornerContent(vm, onShop, onAddBook, onOpen)
-            1 -> Section(reviews.isEmpty(), "Отзывов пока нет. Откройте книгу и оставьте первый.") {
+            1 -> Section(reviews.isEmpty(), "Әзірге пікір жоқ. Кітапты ашып, алғашқы пікіріңізді жазыңыз.") {
                 reviews.forEach { (id, review) ->
                     val book = vm.book(id) ?: return@forEach
                     Card(Modifier.fillMaxWidth().clickable { onOpen(id) }) {
                         Column(Modifier.padding(14.dp)) {
                             Text(book.title, style = MaterialTheme.typography.titleMedium, color = Brown)
                             Text("♥".repeat(review.rating) + "♡".repeat(5 - review.rating), color = Brick)
-                            if (review.recommend) Text("Рекомендую", color = Wheat)
+                            if (review.recommend) Text("Ұсынамын", color = Wheat)
                             if (review.text.isNotEmpty()) Text(review.text)
                         }
                     }
                 }
             }
-            else -> Section(done.isEmpty(), "Прочитанных книг пока нет.") {
+            else -> Section(done.isEmpty(), "Әзірге оқылған кітап жоқ.") {
                 done.forEach { book ->
                     Card(Modifier.fillMaxWidth().clickable { onOpen(book.id) }) {
                         Column(Modifier.padding(14.dp)) {
@@ -106,7 +106,7 @@ private fun Section(empty: Boolean, emptyText: String, content: @Composable Colu
 private fun Avatar(data: AppData, name: String) {
     Box(Modifier.size(72.dp).clip(CircleShape).background(Rose), Alignment.Center) {
         Text(name.take(1).uppercase(), fontSize = 30.sp, color = Brown)
-        data.avatarPath?.let { AsyncImage(it, "Аватарка", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        data.avatarPath?.let { AsyncImage(it, "Аватар", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
 
@@ -127,15 +127,15 @@ private fun EditProfile(vm: AppViewModel, data: AppData, currentName: String, on
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Изменить профиль") },
+        title = { Text("Профильді өзгерту") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton({ picker.launch("image/*") }, Modifier.fillMaxWidth()) { Text("Выбрать аватарку") }
-                OutlinedTextField(name, { name = it.take(30) }, label = { Text("Имя") }, singleLine = true)
-                OutlinedTextField(bio, { bio = it.take(150) }, label = { Text("О себе") }, maxLines = 4)
+                OutlinedButton({ picker.launch("image/*") }, Modifier.fillMaxWidth()) { Text("Аватар таңдау") }
+                OutlinedTextField(name, { name = it.take(30) }, label = { Text("Аты") }, singleLine = true)
+                OutlinedTextField(bio, { bio = it.take(150) }, label = { Text("Өзім туралы") }, maxLines = 4)
             }
         },
-        confirmButton = { TextButton({ vm.updateProfile(name, bio); onClose() }) { Text("Сохранить") } },
-        dismissButton = { TextButton(onClose) { Text("Отмена") } },
+        confirmButton = { TextButton({ vm.updateProfile(name, bio); onClose() }) { Text("Сақтау") } },
+        dismissButton = { TextButton(onClose) { Text("Бас тарту") } },
     )
 }

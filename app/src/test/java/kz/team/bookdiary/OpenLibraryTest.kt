@@ -11,7 +11,7 @@ class OpenLibraryTest {
     fun missingFieldsDoNotCrash() {
         val book = BookDto("/works/OL1W", "Test", null, null, null, null, null).toBook()!!
         assertEquals("OL1W", book.id)
-        assertEquals("Автор неизвестен", book.author)
+        assertEquals("Авторы белгісіз", book.author)
         assertNull(book.coverUrl)
     }
 

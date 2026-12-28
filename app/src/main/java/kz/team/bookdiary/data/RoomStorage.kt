@@ -43,7 +43,7 @@ class RoomStorage(
 
     override suspend fun register(name: String, password: String): String? {
         val id = Auth.key(name)
-        if (dao.find(id) != null) return "Такой никнейм или номер уже занят"
+        if (dao.find(id) != null) return "Бұл никнейм немесе нөмір тіркелген"
         // Первый аккаунт получает то, что было в приложении до появления входа
         create(id, Auth.hash(password), oldData("data") ?: AppData())
         prefs.edit().remove("data").apply()
@@ -54,7 +54,7 @@ class RoomStorage(
     override suspend fun login(name: String, password: String): String? {
         val id = Auth.key(name)
         val stored = dao.find(id)?.passwordHash
-        if (stored == null || !Auth.verify(password, stored)) return "Неверный логин или пароль"
+        if (stored == null || !Auth.verify(password, stored)) return "Логин немесе құпиясөз қате"
         enter(id)
         return null
     }

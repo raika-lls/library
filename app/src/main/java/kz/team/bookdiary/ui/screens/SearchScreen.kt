@@ -22,11 +22,11 @@ import kz.team.bookdiary.ui.theme.BookTheme
 
 private val genres = listOf(
     Triple("🧙", "Фэнтези", "fantasy"),
-    Triple("💕", "Романы", "romance"),
-    Triple("🔍", "Детективы", "detective"),
+    Triple("💕", "Романдар", "romance"),
+    Triple("🔍", "Детектив", "detective"),
     Triple("🚀", "Фантастика", "science fiction"),
     Triple("🏛️", "Классика", "classics"),
-    Triple("🧸", "Детские", "children"),
+    Triple("🧸", "Балаларға", "children"),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -52,11 +52,11 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
                     }
                 }
                 SearchState.Loading -> CircularProgressIndicator()
-                SearchState.Empty -> Text("🤷 Ничего не найдено")
+                SearchState.Empty -> Text("🤷 Ештеңе табылмады")
                 is SearchState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("📡", fontSize = 48.sp)
                     Text(state.message, color = MaterialTheme.colorScheme.error)
-                    Button(vm::retry) { Text("Повторить") }
+                    Button(vm::retry) { Text("Қайталау") }
                 }
                 is SearchState.Success -> LazyVerticalGrid(
                     GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
@@ -70,7 +70,7 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
             }
         }
         OutlinedButton(onAddOwn, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            Text("➕ Нет нужной книги? Добавить свою")
+            Text("➕ Керек кітап жоқ па? Өзіңіз қосыңыз")
         }
     }
 }
@@ -86,11 +86,11 @@ fun SearchForm(
     onClear: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(title, onTitleChange, Modifier.fillMaxWidth(), label = { Text("📖 Название") }, singleLine = true)
-        OutlinedTextField(author, onAuthorChange, Modifier.fillMaxWidth(), label = { Text("✍️ Автор") }, singleLine = true)
+        OutlinedTextField(title, onTitleChange, Modifier.fillMaxWidth(), label = { Text("📖 Атауы") }, singleLine = true)
+        OutlinedTextField(author, onAuthorChange, Modifier.fillMaxWidth(), label = { Text("✍️ Авторы") }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onSearch) { Text("Найти") }
-            TextButton(onClear) { Text("Очистить") }
+            Button(onSearch) { Text("Табу") }
+            TextButton(onClear) { Text("Тазалау") }
         }
     }
 }

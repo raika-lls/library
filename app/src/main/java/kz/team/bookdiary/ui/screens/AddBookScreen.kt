@@ -46,8 +46,8 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        PhotoHeader(R.drawable.header_old, "Добавить свою книгу", Modifier.clip(RoundedCornerShape(20.dp)), height = 110.dp)
-        Text("Заполните информацию и прикрепите электронную версию книги.", color = Wood)
+        PhotoHeader(R.drawable.header_old, "Өз кітабыңды қосу", Modifier.clip(RoundedCornerShape(20.dp)), height = 110.dp)
+        Text("Мәліметті толтырып, кітаптың электронды нұсқасын тіркеңіз.", color = Wood)
         Surface(
             color = Color(0xFFFFFDF9),
             shape = RoundedCornerShape(24.dp),
@@ -62,24 +62,24 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
                 ) {
                     if (cover == null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("♡", fontSize = 34.sp, color = Rose)
-                        Text("Добавить обложку", color = Wood)
-                        Text("JPG или PNG", style = MaterialTheme.typography.labelSmall, color = Wood)
-                    } else AsyncImage(cover, "Обложка книги", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        Text("Мұқаба қосу", color = Wood)
+                        Text("JPG немесе PNG", style = MaterialTheme.typography.labelSmall, color = Wood)
+                    } else AsyncImage(cover, "Кітап мұқабасы", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 OutlinedButton({ coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth()) {
-                    Text(if (cover == null) "Выбрать обложку" else "Изменить обложку")
+                    Text(if (cover == null) "Мұқаба таңдау" else "Мұқабаны өзгерту")
                 }
-                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Название книги *") }, singleLine = true)
+                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Кітап атауы *") }, singleLine = true)
                 OutlinedTextField(author, { author = it }, Modifier.fillMaxWidth(), label = { Text("Автор") }, singleLine = true)
-                OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Описание") }, minLines = 3)
+                OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Сипаттама") }, minLines = 3)
                 Surface(color = RoseSoft, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Файл книги *", style = MaterialTheme.typography.titleMedium, color = Brown)
-                        Text("Обязательно прикрепите саму книгу. Поддерживаются PDF, EPUB и TXT.", color = Wood, style = MaterialTheme.typography.bodySmall)
+                        Text("Кітап файлы *", style = MaterialTheme.typography.titleMedium, color = Brown)
+                        Text("Кітаптың өзін міндетті түрде тіркеңіз. PDF, EPUB және TXT болады.", color = Wood, style = MaterialTheme.typography.bodySmall)
                         OutlinedButton({ filePicker.launch(arrayOf("application/pdf", "application/epub+zip", "application/octet-stream", "text/plain")) }, Modifier.fillMaxWidth()) {
-                            Text(if (file == null) "＋ Выбрать файл книги" else "✓ ${file?.lastPathSegment ?: "Файл выбран"}")
+                            Text(if (file == null) "＋ Кітап файлын таңдау" else "✓ ${file?.lastPathSegment ?: "Файл таңдалды"}")
                         }
-                        if (file != null) Text("Файл прикреплён", color = Brown, style = MaterialTheme.typography.labelMedium)
+                        if (file != null) Text("Файл тіркелді", color = Brown, style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 Button(
@@ -90,7 +90,7 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
                     Modifier.fillMaxWidth(),
                     enabled = title.isNotBlank() && file != null && !saving,
                     colors = ButtonDefaults.buttonColors(containerColor = Brick),
-                ) { Text(if (saving) "Сохраняю…" else "Добавить в библиотеку") }
+                ) { Text(if (saving) "Сақталуда…" else "Кітапханаға қосу") }
             }
         }
     }

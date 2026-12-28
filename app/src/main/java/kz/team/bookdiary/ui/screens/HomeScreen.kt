@@ -36,6 +36,7 @@ import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.model.Catalog
+import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.ui.CoinBadge
 import kz.team.bookdiary.ui.theme.*
@@ -48,13 +49,8 @@ private val shelfPalettes = listOf(
 @Composable
 fun CornerContent(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
-    val placed = Rules.decorations.filter { it.id in data.placed }
     val books = vm.booksOn(data, Shelf.READING) + vm.booksOn(data, Shelf.DONE)
-    // Четыре полки на обоях по 5 книг; всё, что не поместилось, листается на нижней
-    val items: List<Book?> = books + null
-    val rows = List(4) { i -> if (i < 3) items.drop(i * 5).take(5) else items.drop(15) }
     val shelfWood = shelfPalettes[(data.shelfColor ?: 0).coerceIn(0, shelfPalettes.lastIndex)]
-    val isKazakh = data.language == "kk"
     var showColors by remember { mutableStateOf(false) }
     val stickerPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) vm.addSticker(uri)
@@ -64,21 +60,18 @@ fun CornerContent(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
         Modifier.fillMaxWidth().background(Beige).padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton({ vm.setLanguage(if (isKazakh) "ru" else "kk") }, Modifier.weight(1f)) {
-                Text(if (isKazakh) "RU" else "ҚАЗ")
-            }
             OutlinedButton({ showColors = true }, Modifier.weight(1f)) {
-                Text(if (isKazakh) "Реңк" else "Оттенок")
+                Text("Реңк")
             }
             CoinBadge(data.coins)
-            FilledTonalIconButton(onShop, Modifier.size(48.dp).semantics { contentDescription = "Украсить уголок" }) {
+            FilledTonalIconButton(onShop, Modifier.size(48.dp).semantics { contentDescription = "Бұрышты безендіру" }) {
                 Text("🛍️", fontSize = 22.sp)
             }
         }
         if (showColors) {
             AlertDialog(
                 onDismissRequest = { showColors = false },
-                title = { Text(if (isKazakh) "Реңкін таңда (бірінші — түпнұсқа)" else "Оттенок обоев (первый — без оттенка)") },
+                title = { Text("Реңкін таңда (бірінші — түпнұсқа)") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         shelfPalettes.chunked(3).forEach { line ->
@@ -96,12 +89,30 @@ fun CornerContent(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
                         }
                     }
                 },
-                confirmButton = { TextButton({ showColors = false }) { Text(if (isKazakh) "Дайын" else "Готово") } },
+                confirmButton = { TextButton({ showColors = false }) { Text("Дайын") } },
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ stickerPicker.launch("image/*") }) { Text(if (isKazakh) "＋ Стикер қосу" else "＋ Стикер из галереи") }
+            TextButton({ stickerPicker.launch("image/*") }) { Text("＋ Стикер қосу") }
         }
+        CornerWall(data, books, onAddBook, onOpen) { vm.removeSticker(it) }
+    }
+}
+
+/** Стена с полками. Без [onAddBook] и [onRemoveSticker] это чужой уголок: только смотреть. */
+@Composable
+fun CornerWall(
+    data: AppData,
+    books: List<Book>,
+    onAddBook: (() -> Unit)?,
+    onOpen: (String) -> Unit,
+    onRemoveSticker: ((String) -> Unit)?,
+) {
+    val placed = Rules.decorations.filter { it.id in data.placed }
+    // Четыре полки по 5 книг; всё, что не поместилось, листается на нижней
+    val items: List<Book?> = if (onAddBook != null) books + null else books
+    val rows = List(4) { i -> if (i < 3) items.drop(i * 5).take(5) else items.drop(15) }
+    val shelfWood = shelfPalettes[(data.shelfColor ?: 0).coerceIn(0, shelfPalettes.lastIndex)]
         // Обои 9:16; позиции полок заданы долями высоты картинки
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(18.dp))) {
             val width = maxWidth
@@ -113,28 +124,26 @@ fun CornerContent(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
             ShelfRow(height * 0.237f, height * 0.135f, width * 0.2f, width * 0.17f) {
                 placed.forEach { Text(it.emoji, fontSize = 34.sp) }
                 data.stickerPaths.orEmpty().forEach { path ->
-                    Box(Modifier.clickable(onClickLabel = "Убрать стикер") { vm.removeSticker(path) }) {
+                    Box(Modifier.clickable(enabled = onRemoveSticker != null, onClickLabel = "Стикерді алу") { onRemoveSticker?.invoke(path) }) {
                         AsyncImage(File(path), "Стикер", Modifier.size(56.dp), contentScale = ContentScale.Fit)
-                        Text("×", Modifier.align(Alignment.TopEnd).background(Cream, RoundedCornerShape(50)).padding(horizontal = 5.dp), color = Brown)
+                        if (onRemoveSticker != null) Text("×", Modifier.align(Alignment.TopEnd).background(Cream, RoundedCornerShape(50)).padding(horizontal = 5.dp), color = Brown)
                     }
                 }
-                if (placed.isEmpty() && data.stickerPaths.orEmpty().isEmpty()) Text("♡ 🌷 ✨", fontSize = 26.sp, color = Cream)
+                if (onAddBook != null && placed.isEmpty() && data.stickerPaths.orEmpty().isEmpty()) Text("♡ 🌷 ✨", fontSize = 26.sp, color = Cream)
             }
             val bottoms = listOf(0.386f, 0.534f, 0.683f, 0.876f)
             val starts = listOf(0.09f, 0.23f, 0.23f, 0.09f)
             rows.forEachIndexed { i, row ->
                 ShelfRow(height * bottoms[i], height * 0.125f, width * starts[i], width * 0.09f) {
                     row.forEach { book ->
-                        if (book == null) AddBookTile(onAddBook)
+                        if (book == null) AddBookTile { onAddBook?.invoke() }
                         else BookSpine(book, height * 0.11f) { onOpen(book.id) }
                     }
                 }
             }
         }
-    }
 }
 
-/** Ряд предметов, стоящих на полке: bottom — высота, на которой лежит доска. */
 @Composable
 private fun ShelfRow(bottom: Dp, rowHeight: Dp, start: Dp, end: Dp, content: @Composable RowScope.() -> Unit) {
     Row(
@@ -151,8 +160,8 @@ private fun AddBookTile(onClick: () -> Unit) {
     Box(
         Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Cream)
             .border(2.dp, Brick, RoundedCornerShape(12.dp))
-            .clickable(onClickLabel = "Добавить книгу", onClick = onClick)
-            .semantics { contentDescription = "Добавить книгу" },
+            .clickable(onClickLabel = "Кітап қосу", onClick = onClick)
+            .semantics { contentDescription = "Кітап қосу" },
         contentAlignment = Alignment.Center,
     ) { Text("+", fontSize = 40.sp, color = Brick) }
 }

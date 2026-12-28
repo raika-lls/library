@@ -1,5 +1,6 @@
 package kz.team.bookdiary
 
+import android.net.Uri
 import android.os.Bundle
 import kz.team.bookdiary.ui.theme.Wheat
 import androidx.compose.ui.unit.dp
@@ -22,7 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
@@ -51,16 +52,15 @@ private fun App(vm: AppViewModel = viewModel()) {
         return
     }
     val data by vm.data.collectAsStateWithLifecycle()
-    val kk = data.language == "kk"
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val tabs = listOf(
-        Triple("main", if (kk) "Басты" else "Главная", Icons.Filled.Home),
-        Triple("search", if (kk) "Іздеу" else "Поиск", Icons.Filled.Search),
+        Triple("main", "Басты", Icons.Filled.Home),
+        Triple("friends", "Достар", Icons.Filled.Face),
         Triple("home", "Профиль", Icons.Filled.Person),
-        Triple("shelves", if (kk) "Сөрелер" else "Полки", Icons.Filled.Menu),
-        Triple("awards", if (kk) "Марапаттар" else "Награды", Icons.Filled.Star),
+        Triple("shelves", "Сөрелер", Icons.Filled.Menu),
+        Triple("awards", "Марапаттар", Icons.Filled.Star),
     )
     fun openTab(target: String) {
         if (target == "main") {
@@ -79,34 +79,34 @@ private fun App(vm: AppViewModel = viewModel()) {
 
     val isTab = tabs.any { it.first == route }
     val screenTitle = when (route) {
-        "home" -> if (kk) "Менің бұрышым" else "Мой уголок"
-        "read/{id}" -> if (kk) "Оқу" else "Чтение"
-        "search" -> if (kk) "Кітап іздеу" else "Найти книгу"
-        "shelves" -> if (kk) "Сөрелерім" else "Мои полки"
-        "awards" -> if (kk) "Марапаттарым" else "Мои награды"
-        "shop" -> if (kk) "Әшекейлер дүкені" else "Магазин украшений"
-        "add" -> if (kk) "Кітап қосу" else "Своя книга"
-        "chat/{id}" -> if (kk) "Кітап тобы" else "Группа книги"
-        else -> if (kk) "Кітап туралы" else "О книге"
+        "home" -> "Менің бұрышым"
+        "read/{id}" -> "Оқу"
+        "search" -> "Кітап іздеу"
+        "shelves" -> "Сөрелерім"
+        "awards" -> "Марапаттарым"
+        "shop" -> "Әшекейлер дүкені"
+        "add" -> "Кітап қосу"
+        "chat/{id}" -> "Кітап тобы"
+        "friend/{id}" -> "Дос парақшасы"
+        else -> "Кітап туралы"
     }
 
     Scaffold(topBar = {
         // Заголовок показывает, где вы; стрелка возвращает на шаг назад
         // У главной и уголка свой заголовок
         val header = when (route) {
-            "search" -> R.drawable.header_old
             "shelves" -> R.drawable.header_shelf
             "awards" -> R.drawable.header_old
             else -> null
         }
         if (header != null) PhotoHeader(header, screenTitle, height = 150.dp)
-        else if (route != null && route != "main" && route != "home") TopAppBar(
+        else if (route != null && route != "main" && route != "home" && route != "friends") TopAppBar(
             title = { Text(screenTitle) },
             navigationIcon = {
                 if (route != null && !isTab) {
                     // Проверка не даёт быстрым двойным нажатием закрыть главный экран
                     IconButton({ if (nav.previousBackStackEntry != null) nav.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Артқа")
                     }
                 }
             },
@@ -139,6 +139,8 @@ private fun App(vm: AppViewModel = viewModel()) {
                 ProfileScreen(vm, { open("shop") }, { openTab("search") }) { open("book/$it") }
             }
             composable("shop") { ShopScreen(vm) }
+            composable("friends") { FriendsScreen(vm) { open("friend/${Uri.encode(it)}") } }
+            composable("friend/{id}") { FriendScreen(vm, it.arguments?.getString("id").orEmpty()) { id -> open("book/$id") } }
             composable("add") {
                 AddBookScreen(vm) { id -> nav.navigate("book/$id") { popUpTo("add") { inclusive = true } } }
             }

@@ -9,7 +9,7 @@ fun decodeText(bytes: ByteArray): String = try {
 
 /** Разделы, отделённые двумя пустыми строками, начинаются с новой страницы. */
 fun bookPages(text: String): List<String> = text.split("\n\n\n").filter { it.isNotBlank() }
-    .flatMap { splitPages(it) }.ifEmpty { listOf("Файл пустой") }
+    .flatMap { splitPages(it) }.ifEmpty { listOf("Файл бос") }
 
 /** Делит текст на страницы примерно по size символов, не разрывая слова. */
 fun splitPages(text: String, size: Int = 1200): List<String> {
@@ -24,5 +24,5 @@ fun splitPages(text: String, size: Int = 1200): List<String> {
         pages += text.substring(start, end).trim()
         start = end
     }
-    return pages.ifEmpty { listOf("Файл пустой") }
+    return pages.ifEmpty { listOf("Файл бос") }
 }

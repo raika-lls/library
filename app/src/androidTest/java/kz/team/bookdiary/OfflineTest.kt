@@ -30,10 +30,10 @@ class OfflineTest {
     }
 
     private fun search(title: String) {
-        rule.onNodeWithText("📖 Название").performTextReplacement(title)
-        rule.onNodeWithText("Найти").performClick()
+        rule.onNodeWithText("📖 Атауы").performTextReplacement(title)
+        rule.onNodeWithText("Табу").performClick()
         rule.waitUntil(60_000) {
-            listOf("Abai", "Повторить").any {
+            listOf("Abai", "Қайталау").any {
                 rule.onAllNodes(hasText(it, substring = true) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
             }
         }
@@ -50,21 +50,21 @@ class OfflineTest {
 
     @Test
     fun searchInAirplaneModeShowsErrorAndRetry() {
-        rule.waitUntil(30_000) { rule.onAllNodesWithText("Поиск").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Поиск").performClick()
+        rule.waitUntil(30_000) { rule.onAllNodesWithText("Кітап, автор іздеу…").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Кітап, автор іздеу…").performClick()
         search("Abai")
-        rule.onNodeWithText("Повторить").assertDoesNotExist()
+        rule.onNodeWithText("Қайталау").assertDoesNotExist()
         Thread.sleep(10_000) // обложки приходят позже текста
         shot("13-online")
 
         shell("cmd connectivity airplane-mode enable")
         Thread.sleep(3000)
-        rule.onNodeWithText("📖 Название").performTextReplacement("Dostoevsky")
-        rule.onNodeWithText("Найти").performClick()
+        rule.onNodeWithText("📖 Атауы").performTextReplacement("Dostoevsky")
+        rule.onNodeWithText("Табу").performClick()
         rule.waitUntil(60_000) {
-            rule.onAllNodesWithText("Нет соединения с интернетом").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Интернет байланысы жоқ").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Повторить").assertExists()
+        rule.onNodeWithText("Қайталау").assertExists()
         shot("15-offline-error")
     }
 }
