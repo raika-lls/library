@@ -7,17 +7,32 @@ permissions:
 jobs:
   pack:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { ref: a84fab11a819666cf3b930e804fdbed4b99605db, path: src }
+        with: { ref: fb8d3346619895992381f9c752262678c3ba258e, path: src }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: cd src && gradle assembleRelease
-      - uses: actions/checkout@v4
-        with: { ref: qa-check, path: out }
       - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: cd src && gradle assembleRelease
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          working-directory: src
+          script: bash .github/ui-test.sh
+      - uses: actions/checkout@v4
+        if: always()
+        with: { ref: qa-check, path: out }
+      - if: always()
+        run: |
           cp src/app/build/outputs/apk/release/app-release.apk out/BookCorner.apk
+          rm -rf out/shots && mkdir -p out/shots && cp src/shots/*.png out/shots/ || true
           cd out && git config user.name qa && git config user.email qa@localhost
-          git add BookCorner.apk && git commit -qm "Package" && git push -q origin HEAD:qa-check
+          git add -A BookCorner.apk shots && git commit -qm "Package" && git push -q origin HEAD:qa-check
