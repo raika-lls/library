@@ -72,4 +72,10 @@ object Rules {
             achievements = data.achievements + fresh.map { it.id },
         )
     }
+
+    /** Книга сохраняется вместе с отзывом, чтобы профиль мог показать её название. */
+    fun saveReview(data: AppData, book: Book, review: Review): AppData = data.copy(
+        books = data.books + (book.id to book),
+        reviews = data.reviews.orEmpty() + (book.id to review),
+    )
 }

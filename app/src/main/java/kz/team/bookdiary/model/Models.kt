@@ -19,6 +19,8 @@ data class Decoration(val id: String, val emoji: String, val name: String, val p
 data class Message(val author: String, val text: String, val mine: Boolean)
 data class Achievement(val id: String, val title: String, val reward: Int)
 
+data class Review(val rating: Int, val text: String, val recommend: Boolean)
+
 /** User preferences and reading progress are stored locally on the device. */
 data class AppData(
     val coins: Int = 0,
@@ -35,4 +37,8 @@ data class AppData(
     val stickerPaths: List<String>? = emptyList(),
     val shelfColor: Int? = 0,
     val language: String? = "ru",
+    val displayName: String? = null,
+    val bio: String? = null,
+    val avatarPath: String? = null,
+    val reviews: Map<String, Review>? = emptyMap(),
 )
