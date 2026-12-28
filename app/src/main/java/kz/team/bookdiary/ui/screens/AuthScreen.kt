@@ -32,7 +32,7 @@ fun AuthScreen(vm: AppViewModel) {
     val hidden = if (show) VisualTransformation.None else PasswordVisualTransformation()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
-        PhotoHeader(R.drawable.header_old, "Книжный уголок", height = 240.dp, subtitle = "Қош келдің · Добро пожаловать")
+        PhotoHeader(R.drawable.header_book, "Книжный уголок", height = 240.dp, subtitle = "Қош келдің · Добро пожаловать")
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TabRow(if (register) 1 else 0) {
                 Tab(!register, { register = false; vm.clearAuthError() }, text = { Text("Вход") })

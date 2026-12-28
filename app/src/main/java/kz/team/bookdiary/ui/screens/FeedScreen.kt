@@ -54,7 +54,7 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
     ) {
         item {
             Box {
-                PhotoHeader(R.drawable.header_shelf, "Книжный уголок", height = 190.dp, subtitle = "С возвращением ✨")
+                PhotoHeader(R.drawable.header_book, "Книжный уголок", height = 190.dp, subtitle = "С возвращением ✨")
                 Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp)) { CoinBadge(data.coins) }
             }
         }
