@@ -41,4 +41,10 @@ data class AppData(
     val bio: String? = null,
     val avatarPath: String? = null,
     val reviews: Map<String, Review>? = emptyMap(),
+    val reminderOn: Boolean? = false,
 )
+
+/** Книга по id: сначала своя, затем найденная в интернете, затем из готового каталога. */
+fun AppData.book(id: String, found: Map<String, Book> = emptyMap()): Book? = books[id] ?: found[id] ?: Catalog.find(id)
+
+fun AppData.booksOn(shelf: Shelf): List<Book> = shelves.filterValues { it == shelf }.keys.mapNotNull { books[it] }

@@ -23,6 +23,7 @@ import kz.team.bookdiary.R
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.model.Shelf
+import kz.team.bookdiary.model.booksOn
 import kz.team.bookdiary.ui.*
 import kz.team.bookdiary.ui.theme.*
 import java.time.LocalDate
@@ -33,7 +34,7 @@ private const val KAZAKH = "Қазақ әдебиеті"
 private val kazakhGenres = setOf(KAZAKH, "Тарихи роман", "Роман", "Психологиялық роман", "Повесть", "Махаббат романы", "Балалар әдебиеті", "Философия", "Поэзия")
 
 @Composable
-fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit) {
+fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     var genre by rememberSaveable { mutableStateOf(ALL) }
     val readable = Catalog.books.filter { Catalog.hasText(it.id) }
@@ -45,7 +46,7 @@ fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit)
         KAZAKH -> kazakh
         else -> Catalog.books.filter { it.genre == genre }
     }
-    val reading = vm.booksOn(data, Shelf.READING)
+    val reading = data.booksOn(Shelf.READING)
 
     LazyColumn(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Cream, Beige, Cream))),

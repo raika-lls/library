@@ -22,20 +22,21 @@ import coil.compose.AsyncImage
 import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.model.Auth
 import kz.team.bookdiary.model.Shelf
-import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.LibraryViewModel
+import kz.team.bookdiary.model.book
+import kz.team.bookdiary.model.booksOn
 import kz.team.bookdiary.ui.theme.*
 
 /** Профиль: шапка с аватаркой и числами, ниже уголок, отзывы и прочитанное. */
 @Composable
-fun ProfileScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
+fun ProfileScreen(vm: LibraryViewModel, user: String?, onLogout: () -> Unit, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
-    val user by vm.user.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var editing by rememberSaveable { mutableStateOf(false) }
     // Номер телефона в профиле не показывается
     val nick = user?.takeUnless { Auth.isPhone(it) }
     val name = data.displayName ?: nick ?: "Читатель"
-    val done = vm.booksOn(data, Shelf.DONE)
+    val done = data.booksOn(Shelf.DONE)
     val reviews = data.reviews.orEmpty()
 
     Column(Modifier.fillMaxSize().background(Beige).verticalScroll(rememberScrollState())) {
@@ -58,7 +59,7 @@ fun ProfileScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
             data.bio?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button({ editing = true }, Modifier.weight(1f)) { Text("Изменить профиль") }
-                OutlinedButton({ vm.logout() }) { Text("Выйти") }
+                OutlinedButton(onLogout) { Text("Выйти") }
             }
         }
         TabRow(tab) {
@@ -120,7 +121,7 @@ private fun Count(value: Int, label: String) {
 }
 
 @Composable
-private fun EditProfile(vm: AppViewModel, data: AppData, currentName: String, onClose: () -> Unit) {
+private fun EditProfile(vm: LibraryViewModel, data: AppData, currentName: String, onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(data.displayName ?: currentName) }
     var bio by rememberSaveable { mutableStateOf(data.bio.orEmpty()) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->

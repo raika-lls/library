@@ -34,7 +34,8 @@ import coil.compose.AsyncImage
 import java.io.File
 import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.model.Shelf
-import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.model.booksOn
+import kz.team.bookdiary.ui.LibraryViewModel
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.ui.CoinBadge
 import kz.team.bookdiary.ui.theme.*
@@ -45,10 +46,10 @@ private val shelfPalettes = listOf(
 )
 
 @Composable
-fun CornerContent(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
+fun CornerContent(vm: LibraryViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val placed = Rules.decorations.filter { it.id in data.placed }
-    val books = vm.booksOn(data, Shelf.READING) + vm.booksOn(data, Shelf.DONE)
+    val books = data.booksOn(Shelf.READING) + data.booksOn(Shelf.DONE)
     // Четыре полки на обоях по 5 книг; всё, что не поместилось, листается на нижней
     val items: List<Book?> = books + null
     val rows = List(4) { i -> if (i < 3) items.drop(i * 5).take(5) else items.drop(15) }

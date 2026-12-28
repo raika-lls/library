@@ -8,18 +8,18 @@ import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.model.Auth
 import java.io.File
 
-class Storage(private val context: Context) {
+class Storage(private val context: Context) : AppStorage {
     private val prefs = context.getSharedPreferences("bookdiary", Context.MODE_PRIVATE)
     private val gson = Gson()
 
     /** Кто вошёл сейчас (null — никто). */
-    var user: String? = prefs.getString("user", null)
+    override var user: String? = prefs.getString("user", null)
         private set
 
     /** У каждого пользователя свои полки, коины и уголок. */
-    fun load(): AppData = user?.let { read("data:$it") } ?: AppData()
+    override fun load(): AppData = user?.let { read("data:$it") } ?: AppData()
 
-    fun save(data: AppData) {
+    override fun save(data: AppData) {
         val name = user ?: return
         prefs.edit().putString("data:$name", gson.toJson(data)).apply()
     }
@@ -28,7 +28,7 @@ class Storage(private val context: Context) {
         ?.let { runCatching { gson.fromJson(it, AppData::class.java) }.getOrNull() }
 
     /** Возвращает текст ошибки или null. */
-    fun register(name: String, password: String): String? {
+    override fun register(name: String, password: String): String? {
         val id = Auth.key(name)
         if (prefs.contains("password:$id")) return "Такой никнейм или номер уже занят"
         val edit = prefs.edit().putString("password:$id", Auth.hash(password)).putString("user", id)
@@ -39,7 +39,7 @@ class Storage(private val context: Context) {
         return null
     }
 
-    fun login(name: String, password: String): String? {
+    override fun login(name: String, password: String): String? {
         val id = Auth.key(name)
         val stored = prefs.getString("password:$id", null)
         if (stored == null || !Auth.verify(password, stored)) return "Неверный логин или пароль"
@@ -48,13 +48,13 @@ class Storage(private val context: Context) {
         return null
     }
 
-    fun logout() {
+    override fun logout() {
         prefs.edit().remove("user").apply()
         user = null
     }
 
     /** Copies supported ebook files into private app storage for offline reading. */
-    fun copyBookFile(uri: Uri): Pair<String, String>? = runCatching {
+    override fun copyBookFile(uri: Uri): Pair<String, String>? = runCatching {
         val name = context.contentResolver
             .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "book"
@@ -72,9 +72,9 @@ class Storage(private val context: Context) {
         file.absolutePath to name
     }.getOrNull()
 
-    fun copyCover(uri: Uri): String? = copyToPrivateFile(uri, "cover")?.let { Uri.fromFile(it).toString() }
+    override fun copyCover(uri: Uri): String? = copyToPrivateFile(uri, "cover")?.let { Uri.fromFile(it).toString() }
 
-    fun copySticker(uri: Uri): String? = copyToPrivateFile(uri, "sticker")?.absolutePath
+    override fun copySticker(uri: Uri): String? = copyToPrivateFile(uri, "sticker")?.absolutePath
 
     private fun copyToPrivateFile(uri: Uri, prefix: String): File? = runCatching {
         val mime = context.contentResolver.getType(uri).orEmpty()

@@ -12,12 +12,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.LibraryViewModel
 import kz.team.bookdiary.ui.BookCard
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import kz.team.bookdiary.ui.SearchState
+import kz.team.bookdiary.ui.SearchViewModel
 import kz.team.bookdiary.ui.theme.BookTheme
 
 private val genres = listOf(
@@ -31,11 +32,11 @@ private val genres = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Unit) {
+fun SearchScreen(vm: SearchViewModel, library: LibraryViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Unit) {
     val title by vm.title.collectAsStateWithLifecycle()
     val author by vm.author.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
-    val data by vm.data.collectAsStateWithLifecycle()
+    val data by library.data.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SearchForm(title, author, vm::onTitleChange, vm::onAuthorChange, vm::search, vm::clearSearch)
@@ -64,7 +65,7 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.books, key = { it.id }) { book ->
-                        BookCard(book, book.id in data.favorites, { vm.toggleFavorite(book.id) }, { onOpen(book.id) })
+                        BookCard(book, book.id in data.favorites, { library.toggleFavorite(book.id) }, { onOpen(book.id) })
                     }
                 }
             }
