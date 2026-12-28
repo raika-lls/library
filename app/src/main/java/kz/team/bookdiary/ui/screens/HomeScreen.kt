@@ -162,6 +162,16 @@ private fun AddBookTile(onClick: () -> Unit) {
 private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
     val colors = listOf(Brick, Brown, Terracotta, Color(0xFF7A5230), Color(0xFF9C6B3C))
     val seed = Math.floorMod(book.id.hashCode(), 100)
+    val spine = Catalog.localSpine(book.id)
+    if (spine != null) {
+        AsyncImage(
+            spine, book.title,
+            Modifier.size(width = maxHeight * 0.2f, height = maxHeight * 1.2f)
+                .clickable(onClickLabel = book.title, onClick = onClick),
+            contentScale = ContentScale.FillBounds,
+        )
+        return
+    }
     Box(
         Modifier.size(width = (34 + seed % 3 * 5).dp, height = maxHeight * (0.82f + seed % 4 * 0.06f))
             .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
