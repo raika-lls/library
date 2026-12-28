@@ -106,7 +106,7 @@ class FlowTest {
         rule.onNodeWithContentDescription("Кітап қосу").performScrollTo().performClick()
         see("Кітап іздеу")
         shot("07-search")
-        rule.onNodeWithText("Өз кітабыңды қосу", substring = true).performClick()
+        rule.onNodeWithText("Өзіңіз қосыңыз", substring = true).performClick()
         waitFor("Кітап қосу")
         shot("08-add")
         back()
