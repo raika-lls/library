@@ -3,11 +3,15 @@ package kz.team.bookdiary.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,11 +95,16 @@ fun SearchForm(
     onSearch: () -> Unit,
     onClear: () -> Unit,
 ) {
+    // После поиска клавиатура убирается, чтобы не закрывать результаты
+    val focus = LocalFocusManager.current
+    val search = { focus.clearFocus(); onSearch() }
+    val keyboard = KeyboardOptions(imeAction = ImeAction.Search)
+    val actions = KeyboardActions(onSearch = { search() })
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(title, onTitleChange, Modifier.fillMaxWidth(), label = { Text("📖 Название") }, singleLine = true)
-        OutlinedTextField(author, onAuthorChange, Modifier.fillMaxWidth(), label = { Text("✍️ Автор") }, singleLine = true)
+        OutlinedTextField(title, onTitleChange, Modifier.fillMaxWidth(), label = { Text("📖 Название") }, singleLine = true, keyboardOptions = keyboard, keyboardActions = actions)
+        OutlinedTextField(author, onAuthorChange, Modifier.fillMaxWidth(), label = { Text("✍️ Автор") }, singleLine = true, keyboardOptions = keyboard, keyboardActions = actions)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onSearch) { Text("Найти") }
+            Button(search) { Text("Найти") }
             TextButton(onClear) { Text("Очистить") }
         }
     }

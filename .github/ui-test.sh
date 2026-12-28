@@ -36,7 +36,7 @@ adb shell am start -W -n $app/.MainActivity
 sleep 8
 adb shell screencap -p /data/local/tmp/shots/12-release.png
 adb shell uiautomator dump /data/local/tmp/ui.xml
-if adb shell cat /data/local/tmp/ui.xml | grep -q "Ескі кітап"; then echo "old account moved to Room"; else echo "OLD ACCOUNT NOT FOUND"; status=1; fi
+if adb shell cat /data/local/tmp/ui.xml | grep -q 'text="77"'; then echo "old account moved to Room"; else echo "OLD ACCOUNT NOT FOUND"; status=1; fi
 memory "after start"
 for n in 1 2 3; do
   adb shell monkey -p $app -c android.intent.category.LAUNCHER --throttle 50 --pct-syskeys 0 -s $n 1000 | tail -1

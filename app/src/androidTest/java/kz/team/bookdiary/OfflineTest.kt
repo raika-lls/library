@@ -55,6 +55,7 @@ class OfflineTest {
         rule.onNodeWithText("Поиск").performClick()
         search("Abai")
         rule.onNodeWithText("Повторить").assertDoesNotExist()
+        Thread.sleep(10_000) // обложки приходят позже текста
         shot("13-online")
 
         shell("cmd connectivity airplane-mode enable")

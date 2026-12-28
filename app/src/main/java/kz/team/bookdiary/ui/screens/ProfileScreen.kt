@@ -106,7 +106,7 @@ private fun Section(empty: Boolean, emptyText: String, content: @Composable Colu
 @Composable
 private fun Avatar(data: AppData, name: String) {
     Box(Modifier.size(72.dp).clip(CircleShape).background(Rose), Alignment.Center) {
-        Text(name.take(1).uppercase(), fontSize = 30.sp, color = Brown)
+        Text(name.take(1).uppercase(), fontSize = 30.sp, color = ShelfWood)
         data.avatarPath?.let { AsyncImage(it, "Аватарка", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }

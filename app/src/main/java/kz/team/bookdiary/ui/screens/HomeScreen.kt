@@ -66,11 +66,11 @@ fun CornerContent(vm: LibraryViewModel, onShop: () -> Unit, onAddBook: () -> Uni
         Modifier.fillMaxWidth().background(Beige).padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton({ vm.setLanguage(if (isKazakh) "ru" else "kk") }, Modifier.weight(1f)) {
+            OutlinedButton({ vm.setLanguage(if (isKazakh) "ru" else "kk") }, contentPadding = PaddingValues(horizontal = 14.dp)) {
                 Text(if (isKazakh) "RU" else "ҚАЗ")
             }
-            OutlinedButton({ showColors = true }, Modifier.weight(1f)) {
-                Text(if (isKazakh) "Реңк" else "Оттенок")
+            OutlinedButton({ showColors = true }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text(if (isKazakh) "Реңк" else "Оттенок", maxLines = 1, softWrap = false)
             }
             val dark = data.darkTheme ?: isSystemInDarkTheme()
             FilledTonalIconButton(
