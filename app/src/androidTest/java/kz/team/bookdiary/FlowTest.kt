@@ -66,6 +66,8 @@ class FlowTest {
         // группа книги
         scrollTap("💬 Осы кітаптың тобы")
         tap("Талқылауға қосылу")
+        // Поле ввода появляется только после записи в Room
+        rule.waitUntil(30_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(hasSetTextAction()).performTextInput("Сәлем!")
         tap("➤")
         waitFor("Сәлем!")

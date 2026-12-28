@@ -2,18 +2,12 @@ package kz.team.bookdiary
 
 import android.app.Activity
 import android.app.Instrumentation
-import android.app.UiAutomation
 import android.content.ContentValues
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.Rect
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
-import android.util.Log
-import android.view.WindowInsets
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -246,53 +240,5 @@ class ButtonsTest {
         waitFor("📖 Офлайн оқу")
         scrollTap("📖 Офлайн оқу")
         waitFor("Менің кітабымның мәтіні")
-    }
-
-    /** Файл неподдерживаемого типа: пишем в журнал, что получилось. */
-    @Test fun unsupportedFile() {
-        picked = file("$user.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document") { it.write(ByteArray(10)) }
-        tap("Кітап, автор іздеу…")
-        rule.onNodeWithText("Өзіңіз қосыңыз", substring = true).performClick()
-        rule.onNodeWithText("Кітап атауы *").performScrollTo().performTextInput("Word кітабы")
-        Espresso.closeSoftKeyboard()
-        scrollTap("＋ Кітап файлын таңдау")
-        waitFor("Файл тіркелді")
-        scrollTap("Кітапханаға қосу")
-        Thread.sleep(3000)
-        Log.i("UiCheck", "docx -> ${stored().books.values}")
-    }
-
-    @Test fun reviewKeyboard() {
-        openShelfBook()
-        rule.onNodeWithText("Не ұнады?").performScrollTo().performClick()
-        Thread.sleep(3000)
-        val decor = rule.activity.window.decorView
-        val ime = decor.rootWindowInsets.getInsets(WindowInsets.Type.ime()).bottom
-        val field = Rect()
-        instrumentation.uiAutomation.rootInActiveWindow.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.getBoundsInScreen(field)
-        Log.i("UiCheck", "keyboard: field $field, keyboard top ${decor.height - ime}, ime $ime, screen ${decor.height}")
-        Espresso.closeSoftKeyboard()
-    }
-
-    @Test fun searchInLandscape() {
-        val books = List(4) { Book("OL${it}W", "Нәтиже $it", "Автор", 2000, 100, description = "—") }
-        runBlocking { app.searchCache.save("${user.length}:$user:test", books) }
-        rule.runOnIdle { vm.logout(); vm.login(user, "Kitap2026!") }
-        waitFor("Кітап, автор іздеу")
-        tap("Кітап, автор іздеу…")
-        waitFor("Нәтиже 0")
-        try {
-            instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_90)
-            rule.waitUntil(20_000) {
-                rule.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            }
-            Thread.sleep(3000)
-            val grid = rule.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().map { it.boundsInRoot }
-            val height = rule.activity.window.decorView.height
-            Log.i("UiCheck", "landscape: results $grid, screen height $height, density ${rule.density.density}")
-        } finally {
-            instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0)
-            instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
-        }
     }
 }
