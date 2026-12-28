@@ -15,6 +15,7 @@ import kz.team.bookdiary.data.OpenLibrarySource
 import kz.team.bookdiary.data.Storage
 import retrofit2.HttpException
 import java.io.IOException
+import kz.team.bookdiary.model.Review
 import kz.team.bookdiary.model.*
 
 /** Состояние экрана поиска (лекции 3, 10, 12). */
@@ -49,10 +50,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val authBusy: StateFlow<Boolean> = _authBusy.asStateFlow()
 
     fun register(name: String, password: String, repeat: String) =
-        enter(Auth.check(name, password, repeat)) { storage.register(name, password) }
+        enter(Auth.checkRegistration(name, password, repeat)) { storage.register(name, password) }
 
     fun login(name: String, password: String) =
-        enter(Auth.check(name, password)) { storage.login(name, password) }
+        enter(Auth.checkLogin(name, password)) { storage.login(name, password) }
 
     fun clearAuthError() { _authError.value = null }
 
@@ -257,6 +258,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _data.update { it.copy(books = it.books + (id to book), joinedChats = it.joinedChats + id) }
     }
     fun send(id: String, text: String) = _data.update { Rules.send(it, id, text) }
+    fun updateProfile(name: String, bio: String) = _data.update {
+        it.copy(displayName = name.trim().take(30).ifEmpty { null }, bio = bio.trim().take(150).ifEmpty { null })
+    }
+
+    fun setAvatar(uri: Uri) {
+        viewModelScope.launch {
+            val path = withContext(Dispatchers.IO) { storage.copyCover(uri) } ?: return@launch
+            _data.update { it.copy(avatarPath = path) }
+        }
+    }
+
+    fun saveReview(id: String, rating: Int, text: String, recommend: Boolean) {
+        val book = book(id) ?: return
+        _data.update { Rules.saveReview(it, book, Review(rating.coerceIn(1, 5), text.trim().take(1000), recommend)) }
+    }
+
+    fun deleteReview(id: String) = _data.update { it.copy(reviews = it.reviews.orEmpty() - id) }
+
     fun setLanguage(language: String) {
         _data.update { it.copy(language = language) }
     }

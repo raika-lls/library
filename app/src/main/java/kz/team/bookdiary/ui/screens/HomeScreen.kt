@@ -45,7 +45,7 @@ private val shelfPalettes = listOf(
 )
 
 @Composable
-fun HomeScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
+fun CornerContent(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val placed = Rules.decorations.filter { it.id in data.placed }
     val books = vm.booksOn(data, Shelf.READING) + vm.booksOn(data, Shelf.DONE)
@@ -60,7 +60,7 @@ fun HomeScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOp
     }
 
     Column(
-        Modifier.fillMaxSize().background(Beige).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxWidth().background(Beige).padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column {
@@ -105,9 +105,8 @@ fun HomeScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOp
                 confirmButton = { TextButton({ showColors = false }) { Text(if (isKazakh) "Дайын" else "Готово") } },
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
             TextButton({ stickerPicker.launch("image/*") }) { Text(if (isKazakh) "＋ Стикер қосу" else "＋ Стикер из галереи") }
-            TextButton({ vm.logout() }) { Text(if (isKazakh) "Шығу" else "Выйти") }
         }
         // Обои 9:16; позиции полок заданы долями высоты картинки
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(18.dp))) {

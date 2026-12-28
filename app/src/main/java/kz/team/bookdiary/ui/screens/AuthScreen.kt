@@ -9,12 +9,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.R
+import kz.team.bookdiary.model.Auth
 import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.PhotoHeader
 
@@ -36,13 +38,22 @@ fun AuthScreen(vm: AppViewModel) {
                 Tab(!register, { register = false; vm.clearAuthError() }, text = { Text("Вход") })
                 Tab(register, { register = true; vm.clearAuthError() }, text = { Text("Регистрация") })
             }
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Имя пользователя") }, singleLine = true)
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Никнейм или номер телефона") }, singleLine = true)
             val keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
             OutlinedTextField(
                 password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Пароль") },
                 singleLine = true, visualTransformation = hidden, keyboardOptions = keyboard,
             )
             if (register) {
+                Column {
+                    Auth.passwordRules(password, name).forEach {
+                        Text(
+                            (if (it.ok) "✓ " else "• ") + it.text,
+                            color = if (it.ok) Color(0xFF3F7D4E) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
                 OutlinedTextField(
                     repeat, { repeat = it }, Modifier.fillMaxWidth(), label = { Text("Повторите пароль") },
                     singleLine = true, visualTransformation = hidden, keyboardOptions = keyboard,
@@ -57,7 +68,7 @@ fun AuthScreen(vm: AppViewModel) {
                 { if (register) vm.register(name, password, repeat) else vm.login(name, password) },
                 Modifier.fillMaxWidth(), enabled = !busy,
             ) { Text(if (register) "Создать аккаунт" else "Войти") }
-            Text("Аккаунт хранится только на этом телефоне.", style = MaterialTheme.typography.bodySmall)
+            Text("Аккаунт хранится только на этом телефоне. Номер не подтверждается по SMS.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
