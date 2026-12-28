@@ -8,6 +8,8 @@ import kz.team.bookdiary.data.OfflineCovers
 import kz.team.bookdiary.model.Person
 import kz.team.bookdiary.model.Review
 import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.gson.Gson
@@ -32,6 +34,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -54,6 +57,9 @@ class DatabaseTest {
         favorites = setOf("OL1W"),
         owned = setOf("cat"),
     )
+
+    @get:Rule val migrations =
+        MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
 
     @Before fun open() {
         prefs.edit().clear().commit()
@@ -277,5 +283,49 @@ class DatabaseTest {
         assertEquals(1, cache.deleteOlderThan(7))
         assertNull(cache.find("абай||"))
         assertEquals(listOf("OL1W"), cache.all().map { it.id })
+    }
+
+    /** База в настоящем файле: закрываем её, как при выходе из приложения, и открываем заново. */
+    @Test fun dataIsReadBackFromTheFileOnDisk() = runBlocking {
+        val name = "disk_test.db"
+        context.deleteDatabase(name)
+        fun disk() = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
+        try {
+            val first = disk()
+            RoomStorage(first, prefs, DeviceFiles(context)).run {
+                register("aisha", "Kitap2026!")
+                update("aisha") { data }
+            }
+            first.close()
+            val second = disk()
+            assertEquals(data, RoomStorage(second, prefs, DeviceFiles(context)).observe("aisha").first())
+            second.close()
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    /** Обновление приложения со старой версией базы не должно терять аккаунт. */
+    @Test fun oldDatabaseVersionsAreUpgradedWithoutLoss() = runBlocking {
+        val name = "migration_test.db"
+        for (version in 1..2) {
+            context.deleteDatabase(name)
+            migrations.createDatabase(name, version).use {
+                it.execSQL("INSERT INTO users (name, passwordHash, coins, shelfColor, language) VALUES ('aisha', 'hash', 77, 0, 'ru')")
+                it.execSQL("INSERT INTO books (userName, id, title, author, year, pages) VALUES ('aisha', 'OL1W', 'Абай жолы', 'Мұхтар Әуезов', 1942, 700)")
+                it.execSQL("INSERT INTO book_progress (userName, bookId, position, shelf, page, favorite, rewarded, joinedChat) VALUES ('aisha', 'OL1W', 0, 'READING', 12, 1, 0, 0)")
+            }
+            val upgraded = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
+            try {
+                val saved = RoomStorage(upgraded, prefs, DeviceFiles(context)).observe("aisha").first()!!
+                assertEquals(77, saved.coins)
+                assertEquals(abai, saved.books["OL1W"])
+                assertEquals(Shelf.READING, saved.shelves["OL1W"])
+                assertEquals(12, saved.pagesRead["OL1W"])
+            } finally {
+                upgraded.close()
+                context.deleteDatabase(name)
+            }
+        }
     }
 }

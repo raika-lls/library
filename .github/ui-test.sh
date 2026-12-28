@@ -1,5 +1,5 @@
 #!/bin/bash
-# Проверка на эмуляторе: FlowTest, затем случайные нажатия и отчёт LeakCanary.
+# Проверка на эмуляторе: тесты androidTest, затем случайные нажатия и отчёт LeakCanary.
 app=kz.team.bookdiary
 status=0
 adb logcat -G 16M
@@ -39,6 +39,13 @@ sleep 8
 adb shell screencap -p /data/local/tmp/shots/12-release.png
 adb shell uiautomator dump /data/local/tmp/ui.xml
 if adb shell cat /data/local/tmp/ui.xml | grep -q 'text="77"'; then echo "saved account opened"; else echo "SAVED ACCOUNT NOT FOUND"; status=1; fi
+# Старая запись уже перенесена в Room. Убиваем процесс: после запуска данные берутся только из файла базы
+adb shell "grep -q data:monkey /data/data/$app/shared_prefs/bookdiary.xml" && { echo "ACCOUNT NOT MOVED TO ROOM"; status=1; }
+adb shell am force-stop $app
+adb shell am start -W -n $app/.MainActivity
+sleep 8
+adb shell uiautomator dump /data/local/tmp/ui.xml
+if adb shell cat /data/local/tmp/ui.xml | grep -q 'text="77"'; then echo "account survived restart"; else echo "ACCOUNT LOST AFTER RESTART"; status=1; fi
 memory "after start"
 for n in 1 2 3; do
   adb shell monkey -p $app -c android.intent.category.LAUNCHER --throttle 50 --pct-syskeys 0 -s $n 1000 | tail -1
