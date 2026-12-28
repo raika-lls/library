@@ -20,13 +20,14 @@ MVVM: экран показывает состояние из `AppViewModel`, д
 | --- | --- | --- |
 | UI | `ui/screens`, `MainActivity.kt` | Экраны на Jetpack Compose и навигация |
 | ViewModel | `ui/AppViewModel.kt` | Состояние всех экранов в `StateFlow` |
+| Репозиторий | `data/LibraryRepository.kt` | Решает, брать данные из сети или из Room |
 | Сеть | `data/OpenLibrary.kt` | Retrofit, скрыт за интерфейсом `BookSource` |
-| Хранение | `data/Storage.kt` | SharedPreferences и JSON, файлы книг |
+| Хранение | `data/RoomStorage.kt`, `data/BookCache.kt`, `data/db` | Room: аккаунты, полки, друзья, результаты поиска |
 | Напоминание | `reminder/Reminder.kt` | WorkManager: уведомление в выбранное время |
 | Модель | `model/` | Данные и правила, чистый Kotlin |
 
 ### Room
-`data/db`, `data/RoomStorage.kt` и `data/BookCache.kt` — готовый слой базы данных: 11 таблиц, 2 DAO, перенос старых аккаунтов. Его проверяют `DatabaseTest` и `MappersTest`, но к экранам он пока не подключён: приложение хранит данные через `Storage`.
+13 таблиц, 3 DAO, версия 3 с автоматическими миграциями. Старые аккаунты из SharedPreferences переносятся при запуске. Без интернета поиск показывает сохранённые результаты, а после подключения повторяется сам. Базу проверяют `DatabaseTest` и `MappersTest`.
 
 ## Сборка и тесты
 JDK 17+, Gradle 8.9. В Android Studio откройте папку с `settings.gradle.kts`.
@@ -37,4 +38,4 @@ JDK 17+, Gradle 8.9. В Android Studio откройте папку с `settings.
 APK из ветки `main`: [Releases](https://github.com/raika-lls/library/releases/latest). Сборка любого push: **Actions** → **Build APK** → **Artifacts**.
 
 ## Что осталось
-Подключить Room к экранам и сделать общий чат через Firebase.
+Общий чат и друзья на разных телефонах, например через Firebase.
