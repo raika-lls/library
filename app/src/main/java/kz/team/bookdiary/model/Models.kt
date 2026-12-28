@@ -14,7 +14,7 @@ data class Book(
     val fileName: String? = null,
 )
 
-enum class Shelf(val title: String) { READING("Читаю"), DONE("Прочитал") }
+enum class Shelf(val title: String) { READING("Оқып жүрмін"), DONE("Оқыдым") }
 data class Decoration(val id: String, val emoji: String, val name: String, val price: Int)
 data class Message(val author: String, val text: String, val mine: Boolean)
 data class Achievement(val id: String, val title: String, val reward: Int)
@@ -41,4 +41,8 @@ data class AppData(
     val bio: String? = null,
     val avatarPath: String? = null,
     val reviews: Map<String, Review>? = emptyMap(),
+    val friends: Set<String>? = emptySet(),
+    val reminderOn: Boolean? = false,
+    val reminderHour: Int? = 20,
+    val reminderMinute: Int? = 0,
 )

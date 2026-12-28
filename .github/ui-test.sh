@@ -3,6 +3,8 @@
 app=kz.team.bookdiary
 status=0
 adb logcat -G 16M
+# Системные окна эмулятора «не отвечает» не должны перекрывать приложение
+adb shell settings put global hide_error_dialogs 1
 adb shell mkdir -p /data/local/tmp/shots
 gradle connectedDebugAndroidTest assembleRelease || status=1
 

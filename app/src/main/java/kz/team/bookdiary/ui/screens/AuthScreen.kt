@@ -32,16 +32,16 @@ fun AuthScreen(vm: AppViewModel) {
     val hidden = if (show) VisualTransformation.None else PasswordVisualTransformation()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
-        PhotoHeader(R.drawable.header_book, "Книжный уголок", height = 240.dp, subtitle = "Қош келдің · Добро пожаловать")
+        PhotoHeader(R.drawable.header_book, "Кітап бұрышы", height = 240.dp, subtitle = "Қош келдің!")
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TabRow(if (register) 1 else 0) {
-                Tab(!register, { register = false; vm.clearAuthError() }, text = { Text("Вход") })
-                Tab(register, { register = true; vm.clearAuthError() }, text = { Text("Регистрация") })
+                Tab(!register, { register = false; vm.clearAuthError() }, text = { Text("Кіру") })
+                Tab(register, { register = true; vm.clearAuthError() }, text = { Text("Тіркелу") })
             }
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Никнейм или номер телефона") }, singleLine = true)
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Никнейм немесе телефон нөмірі") }, singleLine = true)
             val keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
             OutlinedTextField(
-                password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Пароль") },
+                password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Құпиясөз") },
                 singleLine = true, visualTransformation = hidden, keyboardOptions = keyboard,
             )
             if (register) {
@@ -55,20 +55,20 @@ fun AuthScreen(vm: AppViewModel) {
                     }
                 }
                 OutlinedTextField(
-                    repeat, { repeat = it }, Modifier.fillMaxWidth(), label = { Text("Повторите пароль") },
+                    repeat, { repeat = it }, Modifier.fillMaxWidth(), label = { Text("Құпиясөзді қайталаңыз") },
                     singleLine = true, visualTransformation = hidden, keyboardOptions = keyboard,
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(show, { show = it })
-                Text("Показать пароль")
+                Text("Құпиясөзді көрсету")
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(
                 { if (register) vm.register(name, password, repeat) else vm.login(name, password) },
                 Modifier.fillMaxWidth(), enabled = !busy,
-            ) { Text(if (register) "Создать аккаунт" else "Войти") }
-            Text("Аккаунт хранится только на этом телефоне. Номер не подтверждается по SMS.", style = MaterialTheme.typography.bodySmall)
+            ) { Text(if (register) "Аккаунт ашу" else "Жүйеге кіру") }
+            Text("Аккаунт тек осы телефонда сақталады. Нөмір SMS арқылы расталмайды.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

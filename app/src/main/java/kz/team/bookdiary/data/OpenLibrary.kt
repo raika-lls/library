@@ -32,7 +32,7 @@ fun BookDto.toBook(): Book? {
     return Book(
         id = id,
         title = title ?: return null,
-        author = authors?.joinToString() ?: "Автор неизвестен",
+        author = authors?.joinToString() ?: "Авторы белгісіз",
         year = year ?: 0,
         pages = pages ?: 0,
         coverUrl = coverId?.let { "https://covers.openlibrary.org/b/id/$it-L.jpg" },

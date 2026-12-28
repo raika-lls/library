@@ -26,11 +26,11 @@ object Auth {
     fun loginError(login: String): String? {
         val text = login.trim()
         return when {
-            text.isEmpty() -> "Введите никнейм или номер телефона"
+            text.isEmpty() -> "Никнейм немесе телефон нөмірін енгізіңіз"
             isPhone(text) ->
-                if (key(text).length - 1 in 11..15) null else "Номер введён не полностью, пример: +7 701 123 45 67"
+                if (key(text).length - 1 in 11..15) null else "Нөмір толық емес, мысалы: +7 701 123 45 67"
             !text.matches(Regex("[\\p{L}][\\p{L}0-9_.]{2,19}")) ->
-                "Никнейм: 3–20 символов, начинается с буквы; можно буквы, цифры, _ и точку"
+                "Никнейм: 3–20 таңба, әріптен басталады; әріп, сан, _ және нүкте болады"
             else -> null
         }
     }
@@ -42,13 +42,13 @@ object Auth {
         val digits = name.filter { it.isDigit() }
         val containsLogin = (name.length >= 3 && name in lower) || (isPhone(name) && digits.takeLast(7) in lower)
         return listOf(
-            PasswordRule("Не меньше 8 символов", password.length >= 8),
-            PasswordRule("Заглавная и строчная буквы", password.any { it.isUpperCase() } && password.any { it.isLowerCase() }),
-            PasswordRule("Хотя бы одна цифра", password.any { it.isDigit() }),
-            PasswordRule("Спецсимвол, например ! ? # _", password.any { !it.isLetterOrDigit() && !it.isWhitespace() }),
-            PasswordRule("Без пробелов", password.isNotEmpty() && password.none { it.isWhitespace() }),
+            PasswordRule("Кемінде 8 таңба", password.length >= 8),
+            PasswordRule("Бас әріп пен кіші әріп", password.any { it.isUpperCase() } && password.any { it.isLowerCase() }),
+            PasswordRule("Кемінде бір сан", password.any { it.isDigit() }),
+            PasswordRule("Арнайы таңба, мысалы ! ? # _", password.any { !it.isLetterOrDigit() && !it.isWhitespace() }),
+            PasswordRule("Бос орынсыз", password.isNotEmpty() && password.none { it.isWhitespace() }),
             PasswordRule(
-                "Не простой и не содержит ваш логин",
+                "Оңай емес және логиніңіз жоқ",
                 password.isNotEmpty() && !containsLogin && common.none { it in lower },
             ),
         )
@@ -56,12 +56,12 @@ object Auth {
 
     fun checkRegistration(login: String, password: String, repeat: String): String? =
         loginError(login)
-            ?: passwordRules(password, login).firstOrNull { !it.ok }?.let { "Пароль не подходит: ${it.text.lowercase()}" }
-            ?: if (password != repeat) "Пароли не совпадают" else null
+            ?: passwordRules(password, login).firstOrNull { !it.ok }?.let { "Құпиясөз жарамайды: ${it.text.lowercase()}" }
+            ?: if (password != repeat) "Құпиясөздер сәйкес емес" else null
 
     /** При входе требования не проверяются: у старых аккаунтов пароли могли быть короче. */
     fun checkLogin(login: String, password: String): String? =
-        if (login.isBlank() || password.isEmpty()) "Введите логин и пароль" else null
+        if (login.isBlank() || password.isEmpty()) "Логин мен құпиясөзді енгізіңіз" else null
 
     fun hash(password: String): String {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }

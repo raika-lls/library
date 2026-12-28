@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kz.team.bookdiary.data.OpenLibrarySource
 import kz.team.bookdiary.data.Storage
+import kz.team.bookdiary.reminder.Reminders
 import retrofit2.HttpException
 import java.io.IOException
 import kz.team.bookdiary.model.Review
@@ -68,6 +69,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (error == null) {
                 _data.value = storage.load()
                 _user.value = storage.user
+                Reminders.apply(getApplication(), _data.value)
             }
             _authBusy.value = false
         }
@@ -77,6 +79,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         clearSearch()
         _found.value = emptyMap()
         storage.logout()
+        Reminders.apply(getApplication(), AppData())
         _user.value = null
         _data.value = AppData()
     }
@@ -157,11 +160,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e // отмену корутины нельзя проглатывать
             } catch (e: IOException) {
-                SearchState.Error("Нет соединения с интернетом")
+                SearchState.Error("Интернет байланысы жоқ")
             } catch (e: HttpException) {
-                SearchState.Error("Сервер не отвечает (код ${e.code()})")
+                SearchState.Error("Сервер жауап бермейді (код ${e.code()})")
             } catch (e: Exception) {
-                SearchState.Error("Не удалось прочитать ответ сервера")
+                SearchState.Error("Сервер жауабы оқылмады")
             }
         }
     }
@@ -176,7 +179,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _failed.update { it - id }
         viewModelScope.launch {
             val text = try {
-                source.description(id) ?: "Описания пока нет"
+                source.description(id) ?: "Сипаттама әзірге жоқ"
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -196,7 +199,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val book = Book(
                 id = "my-${System.currentTimeMillis()}",
                 title = title.trim(),
-                author = author.trim().ifEmpty { "Автор неизвестен" },
+                author = author.trim().ifEmpty { "Авторы белгісіз" },
                 year = 0,
                 pages = 0,
                 coverUrl = path,
@@ -276,8 +279,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteReview(id: String) = _data.update { it.copy(reviews = it.reviews.orEmpty() - id) }
 
-    fun setLanguage(language: String) {
-        _data.update { it.copy(language = language) }
+    fun setReminder(on: Boolean, hour: Int, minute: Int) {
+        _data.update { it.copy(reminderOn = on, reminderHour = hour, reminderMinute = minute) }
+        // Сохраняем сразу: уведомление читает данные из хранилища
+        storage.save(_data.value)
+        Reminders.apply(getApplication(), _data.value)
+    }
+
+    fun testReminder() = Reminders.test(getApplication())
+
+    /** Другие аккаунты этого телефона вместе с их полками и отзывами. */
+    fun people(): List<Person> = storage.otherAccounts().map { Person(it, storage.dataOf(it)) }
+
+    fun person(id: String) = Person(id, storage.dataOf(id))
+
+    fun toggleFriend(id: String) = _data.update {
+        val friends = it.friends.orEmpty()
+        it.copy(friends = if (id in friends) friends - id else friends + id)
+    }
+
+    /** Чужую книгу можно посмотреть, но без чужого файла. */
+    fun peek(book: Book) {
+        if (book(book.id) == null) _found.update { it + (book.id to book.copy(filePath = null, fileName = null)) }
     }
 
     fun setShelfColor(index: Int) {

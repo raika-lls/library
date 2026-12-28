@@ -5,6 +5,18 @@ import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.launch
+import kz.team.bookdiary.ui.theme.Cream
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -47,7 +59,7 @@ private fun epubPages(file: File): List<String> {
                 .replace(Regex("[ \\t]+"), " ").trim()
             cleaned.takeIf { it.isNotBlank() }
         }
-        return texts.ifEmpty { listOf("В EPUB-файле не найдены страницы для отображения.") }
+        return texts.ifEmpty { listOf("EPUB файлынан көрсететін бет табылмады.") }
     }
 }
 
@@ -59,7 +71,7 @@ private fun load(context: Context, bookId: String, path: String?): Content {
     val file = File(requireNotNull(path))
     return when {
         path.endsWith(".txt") -> {
-            require(file.length() < 5_000_000) { "Слишком большой файл" }
+            require(file.length() < 5_000_000) { "Файл тым үлкен" }
             Content.Pages(bookPages(decodeText(file.readBytes())))
         }
         path.endsWith(".epub") -> Content.Pages(epubPages(file).flatMap { splitPages(it) })
@@ -87,10 +99,8 @@ private fun renderPage(path: String, index: Int): Bitmap = pdf(path) { renderer 
 fun ReaderScreen(vm: AppViewModel, bookId: String) {
     val context = LocalContext.current
     val path = vm.book(bookId)?.filePath
-    var index by rememberSaveable { mutableIntStateOf(((vm.data.value.pagesRead[bookId] ?: 1) - 1).coerceAtLeast(0)) }
     var fontSize by rememberSaveable { mutableIntStateOf(18) }
     var content by remember { mutableStateOf<Content?>(null) }
-    var image by remember { mutableStateOf<Bitmap?>(null) }
     var failed by remember { mutableStateOf(false) }
 
     // Книга читается один раз, дальше страницы листаются мгновенно
@@ -99,50 +109,77 @@ fun ReaderScreen(vm: AppViewModel, bookId: String) {
             .onSuccess { content = it; failed = false }
             .onFailure { failed = true }
     }
-    val total = when (val c = content) {
+    val c = content
+    val total = when (c) {
         is Content.Pages -> c.pages.size
         is Content.Pdf -> c.total
         null -> 0
     }
-    LaunchedEffect(content, index) {
-        val c = content ?: return@LaunchedEffect
-        if (total == 0) { failed = true; return@LaunchedEffect }
-        if (index > total - 1) { index = total - 1; return@LaunchedEffect }
-        if (c is Content.Pdf) {
-            withContext(Dispatchers.IO) { runCatching { renderPage(c.path, index) } }
-                .onSuccess { image = it }
-                .onFailure { failed = true }
-        }
-        vm.savePosition(bookId, index + 1, total)
+    if (failed || (c != null && total == 0)) {
+        Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Кітап ашылмады") }
+        return
+    }
+    if (c == null) {
+        Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+        return
     }
 
+    val start = remember { ((vm.data.value.pagesRead[bookId] ?: 1) - 1).coerceIn(0, total - 1) }
+    val pager = rememberPagerState(start) { total }
+    val scope = rememberCoroutineScope()
+    val index = pager.currentPage
+    fun turn(page: Int) = scope.launch { pager.animateScrollToPage(page.coerceIn(0, total - 1), animationSpec = tween(650)) }
+    LaunchedEffect(pager.settledPage) { vm.savePosition(bookId, pager.settledPage + 1, total) }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val c = content
-            when {
-                failed -> Text("Не удалось открыть книгу")
-                c is Content.Pages -> key(index) {
-                    Text(
-                        c.pages[index.coerceIn(0, c.pages.lastIndex)], fontSize = fontSize.sp, lineHeight = (fontSize * 1.55).sp,
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+            BookPage(pager, page) {
+                when (c) {
+                    is Content.Pages -> Text(
+                        c.pages[page], fontSize = fontSize.sp, lineHeight = (fontSize * 1.55).sp,
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
                     )
+                    is Content.Pdf -> {
+                        val image by produceState<Bitmap?>(null, c.path, page) {
+                            value = withContext(Dispatchers.IO) { runCatching { renderPage(c.path, page) }.getOrNull() }
+                        }
+                        image?.let {
+                            Image(it.asImageBitmap(), "${page + 1}-бет", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                        } ?: Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+                    }
                 }
-                else -> image?.let {
-                    Image(it.asImageBitmap(), "Страница ${index + 1}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                } ?: CircularProgressIndicator()
             }
         }
         if (total > 1) {
-            Slider(index.toFloat(), { index = it.toInt() }, valueRange = 0f..(total - 1).toFloat())
+            Slider(index.toFloat(), { scope.launch { pager.scrollToPage(it.toInt()) } }, valueRange = 0f..(total - 1).toFloat())
         }
-        if (total > 0) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (content is Content.Pages) TextButton({ fontSize -= 2 }, enabled = fontSize > 14) { Text("A−") }
-                Button({ index-- }, enabled = index > 0) { Text("‹") }
-                Text("${index + 1} / $total")
-                Button({ index++ }, enabled = index < total - 1) { Text("›") }
-                if (content is Content.Pages) TextButton({ fontSize += 2 }, enabled = fontSize < 28) { Text("A+") }
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (c is Content.Pages) TextButton({ fontSize -= 2 }, enabled = fontSize > 14) { Text("A−") }
+            Button({ turn(pager.targetPage - 1) }, enabled = index > 0) { Text("‹") }
+            Text("${index + 1} / $total")
+            Button({ turn(pager.targetPage + 1) }, enabled = index < total - 1) { Text("›") }
+            if (c is Content.Pages) TextButton({ fontSize += 2 }, enabled = fontSize < 28) { Text("A+") }
         }
+    }
+}
+
+/** Страница переворачивается вокруг левого края, как в бумажной книге; следующая лежит под ней. */
+@Composable
+private fun BookPage(pager: PagerState, page: Int, content: @Composable () -> Unit) {
+    val offset = { (pager.currentPage - page) + pager.currentPageOffsetFraction }
+    Box(
+        Modifier.zIndex(-page.toFloat()).fillMaxSize().graphicsLayer {
+            val turned = offset()
+            // Обе страницы остаются на месте, а не уезжают в сторону
+            if (turned > -1f && turned < 1f) translationX = turned * size.width
+            transformOrigin = TransformOrigin(0f, 0.5f)
+            rotationY = -90f * turned.coerceIn(0f, 1f)
+            cameraDistance = 18f * density
+            alpha = if (turned >= 1f) 0f else 1f
+        }.background(Cream),
+    ) {
+        content()
+        // Тень на переворачиваемой странице
+        Box(Modifier.matchParentSize().drawBehind { drawRect(Color.Black, alpha = 0.22f * offset().coerceIn(0f, 1f)) })
     }
 }

@@ -21,7 +21,7 @@ import kz.team.bookdiary.ui.CoinText
 fun ShopScreen(vm: AppViewModel) {
     val data by vm.data.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-      PhotoHeader(R.drawable.header_shelf, "Для твоего уголка", height = 110.dp)
+      PhotoHeader(R.drawable.header_shelf, "Сенің бұрышың үшін", height = 110.dp)
       Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             CoinText("📗 = ${Rules.COINS_PER_BOOK}")
@@ -39,7 +39,7 @@ fun ShopScreen(vm: AppViewModel) {
                         Text(item.name)
                         if (item.id in data.owned) {
                             OutlinedButton({ vm.togglePlaced(item.id) }) {
-                                Text(if (item.id in data.placed) "Убрать" else "Поставить")
+                                Text(if (item.id in data.placed) "Алу" else "Қою")
                             }
                         } else {
                             Button({ vm.buy(item) }, enabled = data.coins >= item.price) {
