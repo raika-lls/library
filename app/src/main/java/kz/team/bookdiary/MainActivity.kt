@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
-private fun App(vm: AppViewModel = viewModel()) {
+private fun App(vm: AppViewModel = viewModel(factory = AppViewModel.Factory)) {
     val user by vm.user.collectAsStateWithLifecycle()
     if (user == null) {
         Surface(Modifier.fillMaxSize()) { AuthScreen(vm) }

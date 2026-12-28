@@ -1,9 +1,11 @@
 package kz.team.bookdiary.ui
 
-import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -11,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kz.team.bookdiary.data.AppStorage
 import kz.team.bookdiary.data.OpenLibrarySource
 import kz.team.bookdiary.data.Storage
 import retrofit2.HttpException
@@ -26,11 +29,15 @@ sealed interface SearchState {
     data class Error(val message: String) : SearchState
 }
 
-/** MVVM: экран только показывает состояние, изменяет его ViewModel. */
+/**
+ * MVVM: экран только показывает состояние, изменяет его ViewModel.
+ * Источник книг и хранилище приходят снаружи через интерфейсы, поэтому в тестах их можно подменить.
+ */
 @OptIn(FlowPreview::class)
-class AppViewModel(app: Application) : AndroidViewModel(app) {
-    private val source: BookSource = OpenLibrarySource()
-    private val storage = Storage(app)
+class AppViewModel(
+    private val source: BookSource,
+    private val storage: AppStorage,
+) : ViewModel() {
     private var searchJob: Job? = null
     private var subject = ""
     private var lastQuery = ""
@@ -274,5 +281,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeSticker(path: String) {
         _data.update { it.copy(stickerPaths = it.stickerPaths.orEmpty() - path) }
+    }
+
+    companion object {
+        /** Собирает ViewModel для приложения: настоящая сеть и настоящее хранилище. */
+        val Factory = viewModelFactory {
+            initializer { AppViewModel(OpenLibrarySource(), Storage(checkNotNull(this[APPLICATION_KEY]))) }
+        }
     }
 }
