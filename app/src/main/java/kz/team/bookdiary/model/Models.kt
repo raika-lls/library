@@ -42,6 +42,8 @@ data class AppData(
     val avatarPath: String? = null,
     val reviews: Map<String, Review>? = emptyMap(),
     val reminderOn: Boolean? = false,
+    /** null — как в настройках телефона. */
+    val darkTheme: Boolean? = null,
 )
 
 /** Книга по id: сначала своя, затем найденная в интернете, затем из готового каталога. */

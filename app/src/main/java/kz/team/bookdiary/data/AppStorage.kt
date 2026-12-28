@@ -1,23 +1,30 @@
 package kz.team.bookdiary.data
 
 import android.net.Uri
+import kotlinx.coroutines.flow.Flow
 import kz.team.bookdiary.model.AppData
 
-/** Контракт хранилища: ViewModel не знает, где лежат данные (сейчас SharedPreferences, позже Room). */
-interface AppStorage {
-    /** Кто вошёл сейчас (null — никто). */
-    val user: String?
-
-    fun load(): AppData
-    fun save(data: AppData)
-
-    /** Возвращают текст ошибки или null. */
-    fun register(name: String, password: String): String?
-    fun login(name: String, password: String): String?
-    fun logout()
-
-    /** Копируют выбранный файл внутрь приложения; null — не получилось. */
+/** Копирует выбранный файл внутрь приложения; null — не получилось. */
+interface FileStore {
     fun copyBookFile(uri: Uri): Pair<String, String>?
     fun copyCover(uri: Uri): String?
     fun copySticker(uri: Uri): String?
+}
+
+/** Контракт хранилища: репозиторий не знает, что внутри Room, поэтому в тестах база не нужна. */
+interface AppStorage : FileStore {
+    /** Кто вошёл сейчас (null — никто). */
+    val user: String?
+
+    /** Вызывается один раз при запуске, до первого чтения. */
+    suspend fun prepare()
+
+    /** Данные пользователя: новое значение приходит после каждой записи; null — такого пользователя нет. */
+    fun observe(name: String): Flow<AppData?>
+    suspend fun update(name: String, change: (AppData) -> AppData)
+
+    /** Возвращают текст ошибки или null. */
+    suspend fun register(name: String, password: String): String?
+    suspend fun login(name: String, password: String): String?
+    fun logout()
 }

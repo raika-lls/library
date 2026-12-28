@@ -16,6 +16,14 @@ class AuthAndBooksTest {
         assertFalse(Auth.verify("secret123", "broken"))
     }
 
+    @Test fun oldShortHashStillWorksAndIsMarkedForUpdate() {
+        // Хеш, созданный прошлой версией: 20 000 повторов, без числа в начале
+        val old = "000102030405060708090a0b0c0d0e0f:1dd07bb78f2ff18e8fa69c4c49c5b52a8451f9a728c588915aec71c6b162314f"
+        assertTrue(Auth.verify("secret123", old))
+        assertTrue(Auth.isOutdated(old))
+        assertFalse(Auth.isOutdated(Auth.hash("secret123")))
+    }
+
     @Test fun weakPasswordsAreRejected() {
         listOf("Ab1!", "abcdefg1!", "ABCDEFG1!", "Abcdefgh!", "Abcdefg12", "Abc def1!", "Qwerty12!", "Aisha2026!")
             .forEach { assertNotNull(it, Auth.checkRegistration("aisha", it, it)) }

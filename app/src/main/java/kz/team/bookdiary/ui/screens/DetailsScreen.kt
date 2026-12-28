@@ -56,7 +56,7 @@ fun DetailsScreen(vm: LibraryViewModel, bookId: String, onChat: () -> Unit, onRe
             BookCover(book, Modifier.size(150.dp, 220.dp).shadow(12.dp, RoundedCornerShape(6.dp)))
             Text(book.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Text(book.author, color = Wood)
-            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+            Surface(color = Paper, shape = RoundedCornerShape(18.dp)) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                     Fact(book.rating?.let { "⭐ %.1f".format(it) } ?: "—", "Рейтинг")
                     Fact(if (book.pages > 0) book.pages.toString() else "—", "Страниц")

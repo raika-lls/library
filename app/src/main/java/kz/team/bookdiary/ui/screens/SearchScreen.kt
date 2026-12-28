@@ -59,14 +59,19 @@ fun SearchScreen(vm: SearchViewModel, library: LibraryViewModel, onOpen: (String
                     Text(state.message, color = MaterialTheme.colorScheme.error)
                     Button(vm::retry) { Text("Повторить") }
                 }
-                is SearchState.Success -> LazyVerticalGrid(
-                    GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.books, key = { it.id }) { book ->
-                        BookCard(book, book.id in data.favorites, { library.toggleFavorite(book.id) }, { onOpen(book.id) })
+                is SearchState.Success -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.warning?.let {
+                        Text("📡 $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
+                    LazyVerticalGrid(
+                        GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(state.books, key = { it.id }) { book ->
+                            BookCard(book, book.id in data.favorites, { library.toggleFavorite(book.id) }, { onOpen(book.id) })
+                        }
+                }
                 }
             }
         }

@@ -62,7 +62,7 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
         item {
             Surface(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(28.dp)).clickable(onClick = onSearch),
-                color = androidx.compose.ui.graphics.Color.White,
+                color = Paper,
                 shape = RoundedCornerShape(28.dp),
                 shadowElevation = 2.dp,
             ) {
@@ -77,7 +77,7 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
         item {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp))
-                    .background(Brush.horizontalGradient(listOf(ColorSand, ColorCream))).clickable { onOpen(today.id) }.padding(16.dp),
+                    .background(Brush.horizontalGradient(listOf(Today, Cream))).clickable { onOpen(today.id) }.padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -132,7 +132,7 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
             items(reading, key = { "reading-" + it.id }) { book ->
                 Card(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onOpen(book.id) },
-                    colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
+                    colors = CardDefaults.cardColors(containerColor = Paper),
                     shape = RoundedCornerShape(20.dp),
                 ) {
                     Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,6 +150,3 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
         }
     }
 }
-
-private val ColorSand = androidx.compose.ui.graphics.Color(0xFFF0DFC2)
-private val ColorCream = androidx.compose.ui.graphics.Color(0xFFFFF9EF)

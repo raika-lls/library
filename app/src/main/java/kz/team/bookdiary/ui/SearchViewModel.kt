@@ -2,25 +2,23 @@ package kz.team.bookdiary.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kz.team.bookdiary.data.ApiResult
 import kz.team.bookdiary.data.BookRepository
+import kz.team.bookdiary.data.NetworkError
 import kz.team.bookdiary.data.UserRepository
 import kz.team.bookdiary.model.Book
-import retrofit2.HttpException
-import java.io.IOException
-import java.net.SocketTimeoutException
 
 /** Состояние экрана поиска (лекции 3, 10, 12). */
 sealed interface SearchState {
     data object Idle : SearchState
     data object Loading : SearchState
     data object Empty : SearchState
-    data class Success(val books: List<Book>) : SearchState
+    /** [warning] не null, если сети нет и показаны сохранённые книги. */
+    data class Success(val books: List<Book>, val warning: String? = null) : SearchState
     data class Error(val message: String) : SearchState
 }
 
@@ -51,10 +49,7 @@ class SearchViewModel(private val books: BookRepository, users: UserRepository) 
             .launchIn(viewModelScope)
 
         // Другой пользователь не должен видеть чужой поиск
-        users.user.drop(1).onEach {
-            clearSearch()
-            books.clear()
-        }.launchIn(viewModelScope)
+        users.user.drop(1).onEach { clearSearch() }.launchIn(viewModelScope)
     }
 
     fun onTitleChange(value: String) { _title.value = value }
@@ -93,26 +88,23 @@ class SearchViewModel(private val books: BookRepository, users: UserRepository) 
         lastQuery = "${_title.value}|${_author.value}|$subject"
         searchJob = viewModelScope.launch {
             _searchState.value = SearchState.Loading
-            _searchState.value = try {
-                val found = books.search(_title.value, _author.value, subject)
-                if (found.isEmpty()) SearchState.Empty else SearchState.Success(found)
-            } catch (e: TimeoutCancellationException) {
-                TIMEOUT // это подтип CancellationException, поэтому ловим его раньше
-            } catch (e: CancellationException) {
-                throw e // отмену корутины нельзя проглатывать
-            } catch (e: SocketTimeoutException) {
-                TIMEOUT // подтип IOException, поэтому тоже раньше
-            } catch (e: IOException) {
-                SearchState.Error("Нет соединения с интернетом")
-            } catch (e: HttpException) {
-                SearchState.Error("Сервер не отвечает (код ${e.code()})")
-            } catch (e: Exception) {
-                SearchState.Error("Не удалось прочитать ответ сервера")
+            _searchState.value = when (val answer = books.search(_title.value, _author.value, subject)) {
+                is ApiResult.Failed -> SearchState.Error(answer.error.text())
+                is ApiResult.Ok -> {
+                    val (found, problem) = answer.value
+                    if (found.isEmpty()) SearchState.Empty
+                    else SearchState.Success(found, problem?.let { "${it.text()}. Показаны сохранённые книги" })
+                }
             }
         }
     }
+}
 
-    private companion object {
-        val TIMEOUT = SearchState.Error("Сервер слишком долго не отвечает")
-    }
+/** Текст ошибки для пользователя. when без else: новый вид ошибки не забудем подписать. */
+fun NetworkError.text(): String = when (this) {
+    NetworkError.NoInternet -> "Нет соединения с интернетом"
+    NetworkError.Timeout -> "Сервер слишком долго не отвечает"
+    NetworkError.TooManyRequests -> "Слишком много запросов, подождите минуту"
+    is NetworkError.Server -> "Сервер не отвечает (код $code)"
+    NetworkError.BadAnswer -> "Не удалось прочитать ответ сервера"
 }

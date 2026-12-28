@@ -8,6 +8,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
@@ -40,6 +41,9 @@ class FlowTest {
         rule.onNodeWithText("Никнейм или номер телефона").performTextReplacement(name)
         rule.onNodeWithText("Пароль").performTextReplacement(password)
     }
+
+    @After
+    fun logout() = rule.activity.runOnUiThread { (rule.activity.application as BookDiaryApp).container.users.logout() }
 
     @Test
     fun everyButtonAndTransition() {
@@ -103,7 +107,13 @@ class FlowTest {
         rule.onRoot().performTouchInput { swipeUp() }
         rule.waitForIdle()
         shot("06-corner")
-        rule.onNodeWithContentDescription("Добавить книгу").performClick()
+        rule.onNodeWithContentDescription("Тёмная тема").performScrollTo().performClick()
+        shot("06b-corner-dark")
+        tap("Главная")
+        shot("06c-main-dark")
+        tap("Профиль")
+        rule.onNodeWithContentDescription("Светлая тема").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Добавить книгу").performScrollTo().performClick()
         see("Найти книгу")
         shot("07-search")
         rule.onNodeWithText("Добавить свою", substring = true).performClick()

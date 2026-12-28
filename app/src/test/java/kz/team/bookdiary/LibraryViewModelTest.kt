@@ -7,8 +7,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kz.team.bookdiary.data.LocalUserRepository
-import kz.team.bookdiary.data.OnlineBookRepository
+import kz.team.bookdiary.data.OfflineBookRepository
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.model.booksOn
@@ -27,8 +26,8 @@ class LibraryViewModelTest {
     private val abai = Book("OL1W", "Абай жолы", "Мұхтар Әуезов", 1942, 700)
     private val source = FakeSource().apply { answer = { listOf(abai) } }
     private val storage = FakeStorage()
-    private val books = OnlineBookRepository(source)
-    private val vm = LibraryViewModel(LocalUserRepository(storage, main.dispatcher), books)
+    private val books = OfflineBookRepository(source, FakeCache())
+    private val vm = LibraryViewModel(testUsers(storage, main), books)
 
     @Test
     fun finishedBookIsSavedAndRewarded() = runTest {
