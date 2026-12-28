@@ -15,13 +15,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.R
-import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.AuthViewModel
 import kz.team.bookdiary.ui.PhotoHeader
 
 @Composable
-fun AuthScreen(vm: AppViewModel) {
-    val error by vm.authError.collectAsStateWithLifecycle()
-    val busy by vm.authBusy.collectAsStateWithLifecycle()
+fun AuthScreen(vm: AuthViewModel) {
+    val error by vm.error.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
     var register by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -33,8 +33,8 @@ fun AuthScreen(vm: AppViewModel) {
         PhotoHeader(R.drawable.header_old, "Книжный уголок", height = 240.dp, subtitle = "Қош келдің · Добро пожаловать")
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TabRow(if (register) 1 else 0) {
-                Tab(!register, { register = false; vm.clearAuthError() }, text = { Text("Вход") })
-                Tab(register, { register = true; vm.clearAuthError() }, text = { Text("Регистрация") })
+                Tab(!register, { register = false; vm.clearError() }, text = { Text("Вход") })
+                Tab(register, { register = true; vm.clearError() }, text = { Text("Регистрация") })
             }
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Имя пользователя") }, singleLine = true)
             val keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
