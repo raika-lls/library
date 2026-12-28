@@ -15,7 +15,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kz.team.bookdiary.MainActivity
 import kz.team.bookdiary.R
-import kz.team.bookdiary.data.Storage
+import kz.team.bookdiary.BookDiaryApp
+import kotlinx.coroutines.flow.first
 import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.model.Shelf
 import java.time.Duration
@@ -40,9 +41,12 @@ fun reminderText(data: AppData): String {
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext
-        val storage = Storage(app)
+        val storage = (app as BookDiaryApp).storage
+        storage.prepare()
+        val user = storage.user ?: return Result.success()
+        val data = storage.observe(user).first() ?: return Result.success()
         val manager = app.getSystemService(NotificationManager::class.java)
-        if (storage.user == null || !manager.areNotificationsEnabled()) return Result.success()
+        if (storage.user != user || !manager.areNotificationsEnabled()) return Result.success()
 
         manager.createNotificationChannel(
             NotificationChannel("reading", "Оқуды еске салу", NotificationManager.IMPORTANCE_DEFAULT),
@@ -53,7 +57,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             NotificationCompat.Builder(app, "reading")
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Кітап оқитын уақыт")
-                .setContentText(reminderText(storage.load()))
+                .setContentText(reminderText(data))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build(),

@@ -26,7 +26,8 @@ import kz.team.bookdiary.ui.theme.*
 fun FriendsScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    val people = remember { vm.people() }
+    val profiles by vm.profiles.collectAsStateWithLifecycle()
+    val people = remember(profiles) { profiles.map { (id, profile) -> Person(id, profile) } }
     val friends = data.friends.orEmpty()
     val shown = if (query.isBlank()) people.filter { it.id in friends } else people.filter { it.matches(query) }
 
@@ -49,7 +50,7 @@ fun FriendsScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
         shown.forEach { person ->
             PersonRow(person, person.id in friends, { vm.toggleFriend(person.id) }) { onOpen(person.id) }
         }
-        Text("Іздеу осы телефонда тіркелген аккаунттар арасында жүреді.", style = MaterialTheme.typography.bodySmall, color = Wood)
+        Text("Іздеу осы телефонда сақталған профильдер арасында жүреді.", style = MaterialTheme.typography.bodySmall, color = Wood)
     }
 }
 

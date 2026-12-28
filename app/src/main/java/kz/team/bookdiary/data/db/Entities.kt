@@ -1,5 +1,6 @@
 package kz.team.bookdiary.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -23,6 +24,9 @@ data class UserEntity(
     val displayName: String? = null,
     val bio: String? = null,
     val avatarPath: String? = null,
+    @ColumnInfo(defaultValue = "0") val reminderOn: Boolean = false,
+    @ColumnInfo(defaultValue = "20") val reminderHour: Int = 20,
+    @ColumnInfo(defaultValue = "0") val reminderMinute: Int = 0,
 )
 
 /** Книга, которую пользователь добавил, отметил или начал читать. */
@@ -101,6 +105,13 @@ data class AchievementEntity(val userName: String, val achievementId: String)
 )
 data class StickerEntity(val userName: String, val path: String, val position: Int)
 
+@Entity(
+    tableName = "friends",
+    primaryKeys = ["userName", "friendId"],
+    foreignKeys = [ForeignKey(UserEntity::class, ["name"], ["userName"], ForeignKey.CASCADE)],
+)
+data class FriendEntity(val userName: String, val friendId: String)
+
 /** Пользователь и все его строки из других таблиц: Room собирает их одним запросом. */
 data class UserWithData(
     @Embedded val user: UserEntity,
@@ -111,6 +122,7 @@ data class UserWithData(
     @Relation(parentColumn = "name", entityColumn = "userName") val decorations: List<DecorationEntity>,
     @Relation(parentColumn = "name", entityColumn = "userName") val achievements: List<AchievementEntity>,
     @Relation(parentColumn = "name", entityColumn = "userName") val stickers: List<StickerEntity>,
+    @Relation(parentColumn = "name", entityColumn = "userName") val friends: List<FriendEntity> = emptyList(),
 )
 
 // Кэш поиска: общий для всех, его в любой момент можно удалить и скачать заново.

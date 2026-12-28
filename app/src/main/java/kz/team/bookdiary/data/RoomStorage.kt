@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.withTransaction
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
+import kz.team.bookdiary.data.db.ProfileEntity
+import kz.team.bookdiary.model.Person
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -17,7 +23,7 @@ import kz.team.bookdiary.model.Auth
 
 /**
  * Аккаунты и данные пользователей в Room. В SharedPreferences остаётся только имя вошедшего.
- * К экранам пока не подключено: приложение хранит данные через [Storage], а этот класс проверяет DatabaseTest.
+ * Нечитаемые записи остаются в старом хранилище для восстановления.
  */
 class RoomStorage(
     private val db: AppDatabase,
@@ -35,6 +41,37 @@ class RoomStorage(
     override fun observe(name: String): Flow<AppData?> =
         dao.observe(name).map { it?.toAppData() }.distinctUntilChanged()
 
+    private val gson = Gson()
+
+    override fun profiles(owner: String) = combine(dao.others(owner), db.profiles().observe(owner)) { local, saved ->
+        val remote = saved.associate { row ->
+            val library = gson.fromJson(row.libraryJson, AppData::class.java)
+            row.profileId to library.copy(displayName = row.displayName, bio = row.bio, avatarPath = row.avatarUrl)
+        }
+        // При совпадении логинов используем актуальный профиль с устройства.
+        remote + local.associate { it.user.name to it.toAppData() }
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    override suspend fun saveProfiles(owner: String, people: List<Person>) = withContext(Dispatchers.IO) {
+        db.profiles().save(people.filter { it.id.isNotBlank() && it.id != owner }.map { person ->
+            val data = person.data
+            val visible = data.shelves.keys + data.reviews.orEmpty().keys
+            // Сохраняем только публичную часть библиотеки, без переписки и путей к файлам.
+            val library = AppData(
+                books = data.books.filterKeys { it in visible }.mapValues { (_, book) ->
+                    book.copy(filePath = null, fileName = null, coverUrl = book.coverUrl.httpsUrl())
+                },
+                shelves = data.shelves,
+                reviews = data.reviews.orEmpty(),
+                shelfColor = data.shelfColor,
+                placed = data.placed,
+            )
+            ProfileEntity(owner, person.id, data.displayName, data.bio, data.avatarPath.httpsUrl(), gson.toJson(library))
+        })
+    }
+
+    private fun String?.httpsUrl() = this?.takeIf { it.startsWith("https://") }
+
     /** Чтение и запись в одной транзакции: два изменения подряд не затирают друг друга. */
     override suspend fun update(name: String, change: (AppData) -> AppData) = db.withTransaction {
         val old = dao.load(name) ?: return@withTransaction
@@ -43,9 +80,10 @@ class RoomStorage(
 
     override suspend fun register(name: String, password: String): String? {
         val id = Auth.key(name)
-        if (dao.find(id) != null) return "Бұл никнейм немесе нөмір тіркелген"
+        if (prefs.contains("password:$id") || dao.find(id) != null) return "Бұл никнейм немесе нөмір тіркелген"
         // Первый аккаунт получает то, что было в приложении до появления входа
-        create(id, Auth.hash(password), oldData("data") ?: AppData())
+        val initial = oldData("data") ?: return "Ескі деректерді оқу мүмкін болмады"
+        create(id, Auth.hash(password), initial)
         prefs.edit().remove("data").apply()
         enter(id)
         return null
@@ -83,13 +121,29 @@ class RoomStorage(
         val names = prefs.all.keys.filter { it.startsWith("password:") }.map { it.removePrefix("password:") }
         for (name in names) {
             val hash = prefs.getString("password:$name", null) ?: continue
-            if (dao.find(name) == null) create(name, hash, oldData("data:$name") ?: AppData())
-            prefs.edit().remove("password:$name").remove("data:$name").apply()
+            val data = oldData("data:$name") ?: continue
+            val imported = db.withTransaction {
+                val existing = dao.load(name)
+                if (existing == null) {
+                    create(name, hash, data)
+                    true
+                } else {
+                    // При конфликте оставляем исходную копию, не перезаписывая Room.
+                    existing.user.passwordHash == hash && existing.toAppData() == data
+                }
+            }
+            if (imported) prefs.edit().remove("password:$name").remove("data:$name").apply()
         }
     }
 
-    private fun oldData(key: String): AppData? = prefs.getString(key, null)
-        ?.let { runCatching { Gson().fromJson(it, AppData::class.java) }.getOrNull() }
+    private fun oldData(key: String): AppData? {
+        val json = prefs.getString(key, null) ?: return AppData()
+        return runCatching {
+            val data = Gson().fromJson(json, AppData::class.java)
+            // Проверяем также структуру вложенных полей до начала записи.
+            data.toRows(EMPTY.user).toAppData()
+        }.getOrNull()
+    }
 
     private companion object {
         val EMPTY = UserWithData(

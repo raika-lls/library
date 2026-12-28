@@ -27,6 +27,10 @@ fun UserWithData.toAppData(): AppData {
         displayName = user.displayName,
         bio = user.bio,
         avatarPath = user.avatarPath,
+        friends = friends.map { it.friendId }.toSet(),
+        reminderOn = user.reminderOn,
+        reminderHour = user.reminderHour,
+        reminderMinute = user.reminderMinute,
         reviews = reviews.sortedBy { it.position }
             .associate { it.bookId to Review(it.rating, it.text, it.recommend) },
     )
@@ -44,7 +48,11 @@ fun AppData.toRows(user: UserEntity): UserWithData {
             displayName = displayName,
             bio = bio,
             avatarPath = avatarPath,
+            reminderOn = reminderOn ?: false,
+            reminderHour = reminderHour ?: 20,
+            reminderMinute = reminderMinute ?: 0,
         ),
+        friends = friends.orEmpty().map { FriendEntity(name, it) },
         books = books.map { (id, book) -> BookEntity(name, book.copy(id = id)) },
         progress = marked.mapIndexed { i, id ->
             ProgressEntity(

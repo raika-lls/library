@@ -8,6 +8,10 @@ import androidx.room.Upsert
 /** Результаты поиска, сохранённые на телефоне: по ним поиск работает без интернета. */
 @Dao
 interface BookCacheDao {
+    @Query("SELECT `query` FROM cached_searches WHERE instr(`query`, :prefix) = 1 " +
+        "ORDER BY savedAt DESC, rowid DESC LIMIT 1")
+    suspend fun latest(prefix: String): String?
+
     @Query("SELECT savedAt FROM cached_searches WHERE `query` = :query")
     suspend fun savedAt(query: String): Long?
 
@@ -23,6 +27,9 @@ interface BookCacheDao {
 
     @Query("SELECT * FROM cached_books WHERE id IN (:ids)")
     suspend fun byIds(ids: List<String>): List<CachedBookEntity>
+
+    @Query("SELECT description FROM cached_books WHERE id = :id")
+    suspend fun description(id: String): String?
 
     @Query("UPDATE cached_books SET description = :text WHERE id = :id")
     suspend fun saveDescription(id: String, text: String)

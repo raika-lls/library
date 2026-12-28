@@ -42,7 +42,9 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
         Text("Кітап табылмады. Артқа қайтып, қайта ашыңыз.", Modifier.padding(16.dp))
         return
     }
-    LaunchedEffect(bookId) { vm.loadDescription(bookId) }
+    val online by vm.online.collectAsStateWithLifecycle()
+    var retry by remember(bookId) { mutableIntStateOf(0) }
+    LaunchedEffect(bookId, online, retry) { vm.loadDescription(bookId, online) }
     val shelf = data.shelves[bookId]
     val context = LocalContext.current
     var celebrate by remember { mutableStateOf(false) }
@@ -97,12 +99,13 @@ fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: 
             }, Modifier.fillMaxWidth()) { Text("Бөлісу") }
             val noDescription = when {
                 !bookId.startsWith("OL") -> "Сипаттамасы жоқ"
+                bookId in failed && !online -> "Интернет байланысы жоқ. Сипаттама сақталмаған."
                 bookId in failed -> "Сипаттама жүктелмеді"
                 else -> "Сипаттама жүктелуде…"
             }
             Text(Catalog.find(bookId)?.description ?: book.description ?: noDescription, Modifier.fillMaxWidth())
             if (book.description == null && bookId in failed) {
-                TextButton({ vm.loadDescription(bookId) }) { Text("Қайталау") }
+                TextButton({ retry++ }) { Text("Қайталау") }
             }
             ReviewCard(data.reviews.orEmpty()[bookId], { r, t, rec -> vm.saveReview(bookId, r, t, rec) }, { vm.deleteReview(bookId) })
             if (shelf != null) TextButton({ vm.remove(bookId) }) { Text("Сөреден алу") }

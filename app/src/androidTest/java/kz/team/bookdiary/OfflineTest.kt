@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.SearchState
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -39,8 +40,12 @@ class OfflineTest {
         }
     }
 
-    @Before fun login() = rule.activity.runOnUiThread {
-        vm.register("offline", "Kitap2026!", "Kitap2026!")
+    @Before fun login() {
+        rule.waitUntil(30_000) { !vm.authBusy.value }
+        rule.runOnIdle {
+            if (vm.user.value != null) vm.logout()
+            vm.register("offline${System.currentTimeMillis()}", "Kitap2026!", "Kitap2026!")
+        }
     }
 
     @After fun clean() {
@@ -49,7 +54,7 @@ class OfflineTest {
     }
 
     @Test
-    fun searchInAirplaneModeShowsErrorAndRetry() {
+    fun airplaneModeShowsCacheAndReconnectRepeatsActiveSearch() {
         rule.waitUntil(30_000) { rule.onAllNodesWithText("Кітап, автор іздеу…").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Кітап, автор іздеу…").performClick()
         search("Abai")
@@ -58,13 +63,20 @@ class OfflineTest {
         shot("13-online")
 
         shell("cmd connectivity airplane-mode enable")
-        Thread.sleep(3000)
+        rule.waitUntil(30_000) { !vm.online.value }
         rule.onNodeWithText("📖 Атауы").performTextReplacement("Dostoevsky")
         rule.onNodeWithText("Табу").performClick()
         rule.waitUntil(60_000) {
             rule.onAllNodesWithText("Интернет байланысы жоқ").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText("Қайталау").assertExists()
+        rule.onNodeWithText("Сақталған іздеу нәтижелері").assertExists()
         shot("15-offline-error")
+
+        shell("cmd connectivity airplane-mode disable")
+        rule.waitUntil(60_000) {
+            vm.online.value && (vm.searchState.value as? SearchState.Success)?.offline == false
+        }
+        rule.onNodeWithText("Сақталған іздеу нәтижелері").assertDoesNotExist()
     }
 }
