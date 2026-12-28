@@ -3,10 +3,9 @@ package kz.team.bookdiary.ui
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kz.team.bookdiary.data.ApiResult
 import kz.team.bookdiary.data.BookRepository
 import kz.team.bookdiary.data.UserRepository
 import kz.team.bookdiary.model.*
@@ -39,19 +38,13 @@ class LibraryViewModel(
         if (book.description != null || !id.startsWith("OL")) return
         _failed.update { it - id }
         viewModelScope.launch {
-            try {
-                val text = books.description(id)
+            when (val answer = books.description(id)) {
+                is ApiResult.Failed -> _failed.update { it + id }
                 // Берём книгу из свежих данных: пока шла загрузка, она могла измениться
-                users.update { data ->
+                is ApiResult.Ok -> users.update { data ->
                     val saved = data.books[id] ?: return@update data
-                    data.copy(books = data.books + (id to saved.copy(description = text)))
+                    data.copy(books = data.books + (id to saved.copy(description = answer.value)))
                 }
-            } catch (e: TimeoutCancellationException) {
-                _failed.update { it + id }
-            } catch (e: CancellationException) {
-                throw e // отмену корутины нельзя проглатывать
-            } catch (e: Exception) {
-                _failed.update { it + id }
             }
         }
     }
@@ -83,7 +76,7 @@ class LibraryViewModel(
     fun savePosition(id: String, page: Int, total: Int) {
         val book = book(id) ?: return
         users.update {
-            it.copy(books = it.books + (id to book.copy(pages = total)), pagesRead = it.pagesRead + (id to page))
+            it.copy(books = it.books + (id to (it.books[id] ?: book).copy(pages = total)), pagesRead = it.pagesRead + (id to page))
         }
     }
 
@@ -99,7 +92,7 @@ class LibraryViewModel(
 
     fun moveToShelf(id: String, shelf: Shelf) {
         val book = book(id) ?: return
-        users.update { Rules.moveToShelf(it.copy(books = it.books + (id to book)), id, shelf) }
+        users.update { Rules.moveToShelf(it.copy(books = it.books + (id to (it.books[id] ?: book))), id, shelf) }
     }
 
     fun remove(id: String) = users.update { Rules.remove(it, id) }
@@ -125,6 +118,7 @@ class LibraryViewModel(
     fun deleteReview(id: String) = users.update { it.copy(reviews = it.reviews.orEmpty() - id) }
 
     fun setLanguage(language: String) = users.update { it.copy(language = language) }
+    fun setDarkTheme(dark: Boolean) = users.update { it.copy(darkTheme = dark) }
     fun setShelfColor(index: Int) = users.update { it.copy(shelfColor = index.coerceIn(0, 5)) }
 
     fun addSticker(uri: Uri) {

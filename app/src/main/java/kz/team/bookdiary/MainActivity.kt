@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -41,17 +42,26 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { BookTheme { App() } }
+        setContent { App() }
     }
+}
+
+@androidx.compose.runtime.Composable
+private fun App(vm: LibraryViewModel = viewModel(factory = ViewModelFactory)) {
+    val data by vm.data.collectAsStateWithLifecycle()
+    // Выбор пользователя важнее настройки телефона
+    BookTheme(data.darkTheme ?: isSystemInDarkTheme()) { Screens(vm) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
-private fun App(
+private fun Screens(
+    vm: LibraryViewModel,
     auth: AuthViewModel = viewModel(factory = ViewModelFactory),
     search: SearchViewModel = viewModel(factory = ViewModelFactory),
-    vm: LibraryViewModel = viewModel(factory = ViewModelFactory),
 ) {
+    val ready by auth.ready.collectAsStateWithLifecycle()
+    if (!ready) return // база ещё читается, на экране заставка
     val user by auth.user.collectAsStateWithLifecycle()
     if (user == null) {
         Surface(Modifier.fillMaxSize()) { AuthScreen(auth) }

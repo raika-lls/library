@@ -4,12 +4,13 @@ app=kz.team.bookdiary
 status=0
 adb logcat -G 16M
 adb shell mkdir -p /data/local/tmp/shots
-gradle connectedDebugAndroidTest || status=1
+gradle connectedDebugAndroidTest assembleRelease || status=1
 
 # В тестах LeakCanary выключен, поэтому утечки ищем в обычном запуске приложения
 adb logcat -c
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-echo "<map><string name='user'>monkey</string></map>" > prefs.xml
+# Аккаунт в старом формате (SharedPreferences): заодно проверяется его перенос в Room
+echo '<map><string name="user">monkey</string><string name="password:monkey">00:00</string><string name="data:monkey">{"coins":77,"books":{"m1":{"id":"m1","title":"Ескі кітап","author":"Автор","year":0,"pages":10}},"shelves":{"m1":"READING"}}</string></map>' > prefs.xml
 adb push prefs.xml /data/local/tmp/prefs.xml
 adb shell run-as $app mkdir -p shared_prefs
 adb shell run-as $app cp /data/local/tmp/prefs.xml shared_prefs/bookdiary.xml
@@ -23,6 +24,25 @@ sleep 30
 adb shell am start -n $app/leakcanary.internal.activity.LeakLauncherActivity
 sleep 5
 adb shell screencap -p /data/local/tmp/shots/11-leakcanary.png
+
+# Версия для показа: сжата R8, без LeakCanary. Запускаем её, переносим старый аккаунт и измеряем память
+adb uninstall $app
+adb install app/build/outputs/apk/release/app-release.apk
+adb root; sleep 3; adb wait-for-device
+adb shell "mkdir -p /data/data/$app/shared_prefs && cp /data/local/tmp/prefs.xml /data/data/$app/shared_prefs/bookdiary.xml && chown -R \$(stat -c %u:%g /data/data/$app) /data/data/$app/shared_prefs && restorecon -R /data/data/$app"
+memory() { echo "memory $1: $(adb shell dumpsys meminfo $app | grep 'TOTAL PSS')"; }
+echo "=== release ==="
+adb shell am start -W -n $app/.MainActivity
+sleep 8
+adb shell screencap -p /data/local/tmp/shots/12-release.png
+adb shell uiautomator dump /data/local/tmp/ui.xml
+if adb shell cat /data/local/tmp/ui.xml | grep -q 'text="77"'; then echo "old account moved to Room"; else echo "OLD ACCOUNT NOT FOUND"; status=1; fi
+memory "after start"
+for n in 1 2 3; do
+  adb shell monkey -p $app -c android.intent.category.LAUNCHER --throttle 50 --pct-syskeys 0 -s $n 1000 | tail -1
+  memory "after $((n * 1000)) taps"
+done
+adb shell input keyevent KEYCODE_HOME; sleep 10; memory "in background"
 
 adb pull /data/local/tmp/shots shots || mkdir -p shots
 adb logcat -d > shots/logcat.txt

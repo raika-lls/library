@@ -13,6 +13,8 @@ import kz.team.bookdiary.model.Auth
 class AuthViewModel(private val users: UserRepository) : ViewModel() {
     val user: StateFlow<String?> = users.user
 
+    val ready: StateFlow<Boolean> = users.ready
+
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 

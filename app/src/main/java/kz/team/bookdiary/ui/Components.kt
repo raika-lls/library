@@ -33,15 +33,14 @@ import kz.team.bookdiary.ui.theme.*
 
 @Composable
 fun BookCover(book: Book, modifier: Modifier = Modifier) {
-    val palette = listOf(Brick, Brown, Terracotta, Color(0xFF7A5230))
     Box(
         modifier.size(84.dp, 122.dp).clip(RoundedCornerShape(6.dp))
-            .background(palette[Math.floorMod(book.id.hashCode(), palette.size)]),
+            .background(Spines[Math.floorMod(book.id.hashCode(), Spines.size)]),
         contentAlignment = Alignment.Center,
     ) {
         // Без обложки показываем название на цветном фоне
         Text(
-            book.title, color = Cream, fontSize = 12.sp, fontFamily = FontFamily.Serif,
+            book.title, color = OnPhoto, fontSize = 12.sp, fontFamily = FontFamily.Serif,
             textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(6.dp),
         )
@@ -65,7 +64,7 @@ fun WoodShelf(books: List<Book>, emptyText: String, onOpen: (String) -> Unit) {
                 items(books, key = { it.id }) { BookCover(it, Modifier.clickable { onOpen(it.id) }) }
             }
         }
-        Box(Modifier.fillMaxWidth().height(14.dp).background(Wood, RoundedCornerShape(4.dp)))
+        Box(Modifier.fillMaxWidth().height(14.dp).background(ShelfWood, RoundedCornerShape(4.dp)))
     }
 }
 

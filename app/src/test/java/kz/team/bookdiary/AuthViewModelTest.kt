@@ -3,7 +3,6 @@ package kz.team.bookdiary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kz.team.bookdiary.data.LocalUserRepository
 import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.ui.AuthViewModel
 import org.junit.Assert.assertEquals
@@ -17,7 +16,7 @@ import org.junit.Test
 class AuthViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
-    private val users = LocalUserRepository(FakeStorage(user = null), main.dispatcher)
+    private val users = testUsers(FakeStorage(user = null), main)
     private val vm = AuthViewModel(users)
 
     @Test

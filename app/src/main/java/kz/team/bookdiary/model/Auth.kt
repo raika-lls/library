@@ -63,19 +63,30 @@ object Auth {
     fun checkLogin(login: String, password: String): String? =
         if (login.isBlank() || password.isEmpty()) "Введите логин и пароль" else null
 
+    // Чем больше повторов, тем дольше подбирать пароль по украденному хешу
+    private const val ITERATIONS = 120_000
+    private const val OLD_ITERATIONS = 20_000
+
+    /** Соль случайная, поэтому у одинаковых паролей хеши разные. Формат: повторы:соль:хеш. */
     fun hash(password: String): String {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        return "${salt.hex()}:${derive(password, salt).hex()}"
+        return "$ITERATIONS:${salt.hex()}:${derive(password, salt, ITERATIONS).hex()}"
     }
+
+    /** У старых аккаунтов хеш без числа повторов. */
+    fun isOutdated(stored: String): Boolean = !stored.startsWith("$ITERATIONS:")
 
     fun verify(password: String, stored: String): Boolean {
-        val (salt, hash) = stored.split(":").takeIf { it.size == 2 } ?: return false
-        return MessageDigest.isEqual(derive(password, salt.bytes()), hash.bytes())
+        val parts = stored.split(":")
+        if (parts.size !in 2..3) return false
+        val iterations = if (parts.size == 3) parts[0].toIntOrNull() ?: return false else OLD_ITERATIONS
+        val (salt, hash) = parts.takeLast(2)
+        return MessageDigest.isEqual(derive(password, salt.bytes(), iterations), hash.bytes())
     }
 
-    private fun derive(password: String, salt: ByteArray): ByteArray =
+    private fun derive(password: String, salt: ByteArray, iterations: Int): ByteArray =
         SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            .generateSecret(PBEKeySpec(password.toCharArray(), salt, 20_000, 256)).encoded
+            .generateSecret(PBEKeySpec(password.toCharArray(), salt, iterations, 256)).encoded
 
     private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
     private fun String.bytes() = chunked(2).map { it.toInt(16).toByte() }.toByteArray()

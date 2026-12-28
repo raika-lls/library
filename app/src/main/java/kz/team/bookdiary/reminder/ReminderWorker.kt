@@ -13,6 +13,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.flow.first
 import kz.team.bookdiary.BookDiaryApp
 import kz.team.bookdiary.MainActivity
 import kz.team.bookdiary.R
@@ -24,6 +25,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result {
         val app = applicationContext as BookDiaryApp
         val users = app.container.users
+        users.ready.first { it } // приложение могло быть закрыто, ждём чтения базы
         val manager = app.getSystemService(NotificationManager::class.java)
         // Без входа напоминать не о чем, а без разрешения уведомление не покажется
         if (users.user.value == null || !manager.areNotificationsEnabled()) return Result.success()

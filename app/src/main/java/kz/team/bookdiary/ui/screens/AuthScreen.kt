@@ -9,7 +9,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -18,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.R
 import kz.team.bookdiary.model.Auth
 import kz.team.bookdiary.ui.AuthViewModel
+import kz.team.bookdiary.ui.theme.Success
 import kz.team.bookdiary.ui.PhotoHeader
 
 @Composable
@@ -49,7 +49,7 @@ fun AuthScreen(vm: AuthViewModel) {
                     Auth.passwordRules(password, name).forEach {
                         Text(
                             (if (it.ok) "✓ " else "• ") + it.text,
-                            color = if (it.ok) Color(0xFF3F7D4E) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (it.ok) Success else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

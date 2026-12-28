@@ -1,6 +1,5 @@
 package kz.team.bookdiary
 
-import kz.team.bookdiary.data.LocalUserRepository
 import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.model.Shelf
@@ -8,11 +7,14 @@ import kz.team.bookdiary.reminder.delayUntil
 import kz.team.bookdiary.reminder.reminderText
 import kz.team.bookdiary.ui.ReminderViewModel
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 import java.time.Duration
 import java.time.LocalDateTime
 
 class ReminderTest {
+    @get:Rule val main = MainDispatcherRule()
+
     private val book = Book("my-1", "Абай жолы", "Мұхтар Әуезов", 1942, 700)
     private val reading = AppData(books = mapOf("my-1" to book), shelves = mapOf("my-1" to Shelf.READING))
 
@@ -34,7 +36,7 @@ class ReminderTest {
     fun switchIsSavedAndButtonRunsReminderOnce() {
         val storage = FakeStorage()
         val reminders = FakeReminders()
-        val vm = ReminderViewModel(LocalUserRepository(storage), reminders)
+        val vm = ReminderViewModel(testUsers(storage, main), reminders)
 
         vm.setEnabled(true)
         vm.test()

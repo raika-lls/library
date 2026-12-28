@@ -5,8 +5,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kz.team.bookdiary.data.LocalUserRepository
-import kz.team.bookdiary.data.OnlineBookRepository
+import kz.team.bookdiary.data.OfflineBookRepository
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.ui.SearchState
 import kz.team.bookdiary.ui.SearchViewModel
@@ -25,8 +24,9 @@ class SearchViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val source = FakeSource()
-    private val books = OnlineBookRepository(source)
-    private val users = LocalUserRepository(FakeStorage())
+    private val cache = FakeCache()
+    private val books = OfflineBookRepository(source, cache)
+    private val users = testUsers(FakeStorage(), main)
     private val abai = Book("OL1W", "Абай жолы", "Мұхтар Әуезов", 1942, 700)
 
     private fun viewModel() = SearchViewModel(books, users)
@@ -99,7 +99,7 @@ class SearchViewModelTest {
 
         vm.onTitleChange("Абай")
         vm.search()
-        advanceTimeBy(OnlineBookRepository.TIMEOUT_MS + 1)
+        advanceTimeBy(OfflineBookRepository.TIMEOUT_MS + 1)
 
         assertEquals(SearchState.Error("Сервер слишком долго не отвечает"), vm.searchState.value)
     }
@@ -161,6 +161,23 @@ class SearchViewModelTest {
 
         assertEquals("", vm.title.value)
         assertEquals(SearchState.Idle, vm.searchState.value)
-        assertEquals(emptyMap<String, Book>(), books.found.value)
+    }
+
+    @Test
+    fun savedBooksAreShownWithWarningWhenOffline() = runTest {
+        source.answer = { listOf(abai) }
+        val vm = viewModel()
+        vm.onTitleChange("Абай")
+        vm.search()
+        advanceUntilIdle()
+
+        source.answer = { throw UnknownHostException() }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertEquals(
+            SearchState.Success(listOf(abai), "Нет соединения с интернетом. Показаны сохранённые книги"),
+            vm.searchState.value,
+        )
     }
 }

@@ -59,7 +59,7 @@ fun AddBookScreen(vm: LibraryViewModel, onSaved: (String) -> Unit) {
         PhotoHeader(R.drawable.header_old, "Добавить свою книгу", Modifier.clip(RoundedCornerShape(20.dp)), height = 110.dp)
         Text("Заполните информацию и прикрепите электронную версию книги.", color = Wood)
         Surface(
-            color = Color(0xFFFFFDF9),
+            color = Paper,
             shape = RoundedCornerShape(24.dp),
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth(),

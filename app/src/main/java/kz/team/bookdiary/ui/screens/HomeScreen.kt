@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import kz.team.bookdiary.R
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,12 +66,17 @@ fun CornerContent(vm: LibraryViewModel, onShop: () -> Unit, onAddBook: () -> Uni
         Modifier.fillMaxWidth().background(Beige).padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton({ vm.setLanguage(if (isKazakh) "ru" else "kk") }, Modifier.weight(1f)) {
+            OutlinedButton({ vm.setLanguage(if (isKazakh) "ru" else "kk") }, contentPadding = PaddingValues(horizontal = 14.dp)) {
                 Text(if (isKazakh) "RU" else "ҚАЗ")
             }
-            OutlinedButton({ showColors = true }, Modifier.weight(1f)) {
-                Text(if (isKazakh) "Реңк" else "Оттенок")
+            OutlinedButton({ showColors = true }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text(if (isKazakh) "Реңк" else "Оттенок", maxLines = 1, softWrap = false)
             }
+            val dark = data.darkTheme ?: isSystemInDarkTheme()
+            FilledTonalIconButton(
+                { vm.setDarkTheme(!dark) },
+                Modifier.size(48.dp).semantics { contentDescription = if (dark) "Светлая тема" else "Тёмная тема" },
+            ) { Text(if (dark) "☀️" else "🌙") }
             CoinBadge(data.coins)
             FilledTonalIconButton(onShop, Modifier.size(48.dp).semantics { contentDescription = "Украсить уголок" }) {
                 Text("🛍️", fontSize = 22.sp)
@@ -119,7 +125,7 @@ fun CornerContent(vm: LibraryViewModel, onShop: () -> Unit, onAddBook: () -> Uni
                         Text("×", Modifier.align(Alignment.TopEnd).background(Cream, RoundedCornerShape(50)).padding(horizontal = 5.dp), color = Brown)
                     }
                 }
-                if (placed.isEmpty() && data.stickerPaths.orEmpty().isEmpty()) Text("♡ 🌷 ✨", fontSize = 26.sp, color = Cream)
+                if (placed.isEmpty() && data.stickerPaths.orEmpty().isEmpty()) Text("♡ 🌷 ✨", fontSize = 26.sp, color = OnPhoto)
             }
             val bottoms = listOf(0.386f, 0.534f, 0.683f, 0.876f)
             val starts = listOf(0.09f, 0.23f, 0.23f, 0.09f)
@@ -160,7 +166,6 @@ private fun AddBookTile(onClick: () -> Unit) {
 
 @Composable
 private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
-    val colors = listOf(Brick, Brown, Terracotta, Color(0xFF7A5230), Color(0xFF9C6B3C))
     val seed = Math.floorMod(book.id.hashCode(), 100)
     val spine = Catalog.localSpine(book.id)
     if (spine != null) {
@@ -175,7 +180,7 @@ private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
     Box(
         Modifier.size(width = (34 + seed % 3 * 5).dp, height = maxHeight * (0.82f + seed % 4 * 0.06f))
             .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-            .background(colors[seed % colors.size])
+            .background(Spines[seed % Spines.size])
             .clickable(onClickLabel = book.title, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -185,7 +190,7 @@ private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
             AsyncImage(cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
         Box(Modifier.fillMaxHeight().width(18.dp).background(Color(0x99000000)))
-        Text(book.title, color = Cream, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(book.title, color = OnPhoto, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.vertical().rotate(-90f).padding(horizontal = 6.dp))
     }
 }

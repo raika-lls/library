@@ -23,3 +23,21 @@ jobs:
         with:
           name: BookDiary-fast-apk
           path: app/build/outputs/apk/release/app-release.apk
+
+  # Каждое обновление main выкладывает APK по постоянной ссылке releases/latest
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: BookDiary-fast-apk }
+      - run: mv app-release.apk KnizhnyUgolok.apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view v1.0 || gh release create v1.0 --title "Книжный уголок 1.0" --notes "APK для Android 8.0 и новее. Собран автоматически из ветки main."
+          gh release upload v1.0 KnizhnyUgolok.apk --clobber
