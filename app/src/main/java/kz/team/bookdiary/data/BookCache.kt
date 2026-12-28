@@ -8,6 +8,7 @@ import kz.team.bookdiary.model.Book
 /** Сохранённые результаты поиска. */
 interface BookCache {
     /** null — по этому запросу ничего не сохранено. */
+    suspend fun latest(prefix: String): SavedSearch?
     suspend fun find(query: String): SavedSearch?
     suspend fun save(query: String, books: List<Book>)
     suspend fun saveDescription(id: String, text: String)
@@ -23,6 +24,8 @@ class RoomBookCache(
     private val dao: BookCacheDao,
     private val now: () -> Long = System::currentTimeMillis,
 ) : BookCache {
+    override suspend fun latest(prefix: String) = dao.latest(prefix)?.let { find(it) }
+
     override suspend fun find(query: String): SavedSearch? {
         val savedAt = dao.savedAt(query) ?: return null
         return SavedSearch(dao.find(query).map { it.book }, savedAt)

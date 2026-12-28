@@ -1,6 +1,7 @@
 package kz.team.bookdiary.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -11,9 +12,10 @@ import androidx.room.RoomDatabase
  * При изменении таблиц нужно увеличить version и добавить Migration, схемы лежат в app/schemas.
  */
 @Database(
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     entities = [
-        UserEntity::class, BookEntity::class, ProgressEntity::class, ReviewEntity::class,
+        UserEntity::class, FriendEntity::class, BookEntity::class, ProgressEntity::class, ReviewEntity::class,
         MessageEntity::class, DecorationEntity::class, AchievementEntity::class, StickerEntity::class,
         CachedSearchEntity::class, CachedBookEntity::class, SearchResultEntity::class,
     ],

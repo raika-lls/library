@@ -23,9 +23,15 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE name = :name")
     suspend fun find(name: String): UserEntity?
 
+    @Transaction
+    @Query("SELECT * FROM users WHERE name != :name ORDER BY name")
+    suspend fun others(name: String): List<UserWithData>
+
     @Insert suspend fun insert(user: UserEntity)
     @Update suspend fun update(user: UserEntity)
 
+    @Delete suspend fun deleteFriends(rows: List<FriendEntity>)
+    @Upsert suspend fun saveFriends(rows: List<FriendEntity>)
     @Delete suspend fun deleteBooks(rows: List<BookEntity>)
     @Upsert suspend fun saveBooks(rows: List<BookEntity>)
     @Delete suspend fun deleteProgress(rows: List<ProgressEntity>)
@@ -45,6 +51,7 @@ interface UserDao {
     @Transaction
     suspend fun replace(old: UserWithData, fresh: UserWithData) {
         if (old.user != fresh.user) update(fresh.user)
+        change(old.friends, fresh.friends, ::deleteFriends, ::saveFriends)
         change(old.books, fresh.books, ::deleteBooks, ::saveBooks)
         change(old.progress, fresh.progress, ::deleteProgress, ::saveProgress)
         change(old.reviews, fresh.reviews, ::deleteReviews, ::saveReviews)

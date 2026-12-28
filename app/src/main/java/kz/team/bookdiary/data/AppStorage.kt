@@ -21,6 +21,7 @@ interface AppStorage : FileStore {
 
     /** Данные пользователя: новое значение приходит после каждой записи; null — такого пользователя нет. */
     fun observe(name: String): Flow<AppData?>
+    suspend fun others(name: String): Map<String, AppData>
     suspend fun update(name: String, change: (AppData) -> AppData)
 
     /** Возвращают текст ошибки или null. */

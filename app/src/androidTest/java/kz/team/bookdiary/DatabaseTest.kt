@@ -9,6 +9,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.io.IOException
+import kz.team.bookdiary.data.LibraryRepository
+import kz.team.bookdiary.model.BookSource
 import kz.team.bookdiary.data.DeviceFiles
 import kz.team.bookdiary.data.RoomBookCache
 import kz.team.bookdiary.data.RoomStorage
@@ -35,6 +38,10 @@ class DatabaseTest {
     private val abai = Book("OL1W", "Абай жолы", "Мұхтар Әуезов", 1942, 700)
     private val data = AppData(
         coins = 77,
+        friends = setOf("dana"),
+        reminderOn = true,
+        reminderHour = 14,
+        reminderMinute = 35,
         books = mapOf("OL1W" to abai),
         shelves = mapOf("OL1W" to Shelf.READING),
         pagesRead = mapOf("OL1W" to 12),
@@ -64,6 +71,47 @@ class DatabaseTest {
         assertNotNull(afterRestart.register("AISHA", "Kitap2026!"))
         assertNotNull(afterRestart.login("aisha", "Wrong2026!"))
         assertNull(afterRestart.login("aisha", "Kitap2026!"))
+    }
+
+    @Test fun addMoveAndRemoveFromShelf() = runBlocking {
+        val repo = LibraryRepository(storage(), RoomBookCache(db.cache()), offline)
+        repo.register("aisha", "Kitap2026!")
+        repo.saveToShelf("aisha", abai, Shelf.READING)
+        assertEquals(listOf(abai), repo.getShelf("aisha", Shelf.READING).first())
+        repo.saveToShelf("aisha", abai, Shelf.DONE)
+        assertEquals(emptyList<Book>(), repo.getShelf("aisha", Shelf.READING).first())
+        assertEquals(listOf(abai), repo.getShelf("aisha", Shelf.DONE).first())
+        repo.delete("aisha", abai.id)
+        assertNull(db.users().load("aisha")!!.progress.singleOrNull()?.shelf)
+        assertEquals(emptyList<Book>(), repo.getShelf("aisha", Shelf.DONE).first())
+    }
+
+    private val offline = object : BookSource {
+        override suspend fun search(title: String, author: String, subject: String): List<Book> =
+            throw IOException()
+        override suspend fun description(bookId: String): String? = null
+    }
+
+    @Test fun offlineSearchIsIsolatedByAccount() = runBlocking {
+        val online = object : BookSource by offline {
+            override suspend fun search(title: String, author: String, subject: String) = listOf(abai)
+        }
+        LibraryRepository(storage(), RoomBookCache(db.cache()), online)
+            .searchBooks("aisha", "абай", "", "")
+        val repo = LibraryRepository(storage(), RoomBookCache(db.cache()), offline)
+        assertNull(repo.lastSearch("dana"))
+        assertEquals(listOf(abai), repo.lastSearch("aisha")?.books)
+        val result = repo.searchBooks("aisha", "другой запрос", "", "")
+        assertEquals(true, result.offline)
+        assertEquals(listOf(abai), result.books)
+    }
+
+    @Test fun invalidLegacyJsonIsKeptForRecovery() = runBlocking {
+        prefs.edit().putString("password:aisha", "hash").putString("data:aisha", "{").commit()
+        storage().prepare()
+        assertNull(db.users().find("aisha"))
+        assertEquals("{", prefs.getString("data:aisha", null))
+        assertEquals("hash", prefs.getString("password:aisha", null))
     }
 
     @Test fun parallelChangesAreNotLost() = runBlocking {
@@ -106,6 +154,9 @@ class DatabaseTest {
         assertNull(storage.login("aisha", "Kitap2026!"))
         assertFalse(prefs.contains("data:aisha"))
         assertFalse(prefs.contains("password:aisha"))
+        storage.update("aisha") { it.copy(coins = 101) }
+        storage.prepare()
+        assertEquals(101, storage.observe("aisha").first()?.coins)
     }
 
     @Test fun cacheKeepsOrderAndDescriptionAndForgetsOldSearches() = runBlocking {

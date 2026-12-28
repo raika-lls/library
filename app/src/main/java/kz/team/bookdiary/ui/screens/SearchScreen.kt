@@ -39,6 +39,9 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SearchForm(title, author, vm::onTitleChange, vm::onAuthorChange, vm::search, vm::clearSearch)
+        if ((searchState as? SearchState.Success)?.offline == true) {
+            Text("Сақталған іздеу нәтижелері", style = MaterialTheme.typography.labelLarge)
+        }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when (val state = searchState) {
                 SearchState.Idle -> Column(

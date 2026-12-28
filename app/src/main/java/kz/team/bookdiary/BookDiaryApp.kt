@@ -1,12 +1,20 @@
 package kz.team.bookdiary
 
 import android.app.Application
+import kz.team.bookdiary.data.AppStorage
+import kz.team.bookdiary.data.RoomStorage
+import kz.team.bookdiary.data.RoomBookCache
+import kz.team.bookdiary.data.db.AppDatabase
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 
 /** Caches downloaded covers so previously opened images remain available offline. */
 class BookDiaryApp : Application(), ImageLoaderFactory {
+    private val database by lazy { AppDatabase.open(this) }
+    val storage: AppStorage by lazy { RoomStorage(this, database) }
+    val searchCache by lazy { RoomBookCache(database.cache()) }
+
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .diskCache {
             DiskCache.Builder()
