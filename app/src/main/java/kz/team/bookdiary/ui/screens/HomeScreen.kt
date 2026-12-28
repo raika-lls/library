@@ -60,23 +60,16 @@ fun CornerContent(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
     }
 
     Column(
-        Modifier.fillMaxWidth().background(Beige).padding(16.dp),
+        Modifier.fillMaxWidth().background(Beige).padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column {
-                Text(if (isKazakh) "Менің жайлы бұрышым ♡" else "Мой уютный уголок ♡", style = MaterialTheme.typography.headlineSmall, color = Brown)
-                Text(if (isKazakh) "Кітаптарың мен әдемі естеліктерің" else "Твои книги и красивые мелочи", color = Wood, style = MaterialTheme.typography.bodySmall)
-            }
-            CoinBadge(data.coins)
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton({ vm.setLanguage(if (isKazakh) "ru" else "kk") }, Modifier.weight(1f)) {
-                Text(if (isKazakh) "Қазақша · RU" else "Русский · ҚАЗ")
+                Text(if (isKazakh) "RU" else "ҚАЗ")
             }
             OutlinedButton({ showColors = true }, Modifier.weight(1f)) {
                 Text(if (isKazakh) "Реңк" else "Оттенок")
             }
+            CoinBadge(data.coins)
             FilledTonalIconButton(onShop, Modifier.size(48.dp).semantics { contentDescription = "Украсить уголок" }) {
                 Text("🛍️", fontSize = 22.sp)
             }

@@ -83,7 +83,8 @@ class FlowTest {
         shot("05-shop")
         rule.onNodeWithText("40").performClick()
         back()
-        rule.onNodeWithContentDescription("Добавить книгу").performScrollTo()
+        rule.onRoot().performTouchInput { swipeUp() }
+        rule.waitForIdle()
         shot("06-corner")
         rule.onNodeWithContentDescription("Добавить книгу").performClick()
         see("Найти книгу")
