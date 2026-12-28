@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,23 +39,25 @@ fun ProfileScreen(vm: AppViewModel, onShop: () -> Unit, onAddBook: () -> Unit, o
     val reviews = data.reviews.orEmpty()
 
     Column(Modifier.fillMaxSize().background(Beige).verticalScroll(rememberScrollState())) {
+        // Шапка как в соцсетях: аватарка слева, числа справа, уголок сразу ниже
         Column(
-            Modifier.fillMaxWidth().background(Cream).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().background(Cream).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Avatar(data, name)
-            Text(name, style = MaterialTheme.typography.headlineSmall, color = Brown)
-            nick?.let { Text("@$it", color = Wood) }
-            data.bio?.let { Text(it, textAlign = TextAlign.Center) }
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceEvenly) {
-                Count(done.size, "Прочитано")
-                Count(data.shelves.size, "На полках")
-                Count(reviews.size, "Отзывы")
-                Count(reviews.values.count { it.recommend }, "Советую")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(data, name)
+                Row(Modifier.weight(1f), Arrangement.SpaceEvenly) {
+                    Count(done.size, "Прочитано")
+                    Count(data.shelves.size, "На полках")
+                    Count(reviews.size, "Отзывы")
+                    Count(reviews.values.count { it.recommend }, "Советую")
+                }
             }
+            Text(name, style = MaterialTheme.typography.titleMedium, color = Brown)
+            nick?.let { Text("@$it", color = Wood, style = MaterialTheme.typography.bodySmall) }
+            data.bio?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button({ editing = true }) { Text("Изменить профиль") }
+                Button({ editing = true }, Modifier.weight(1f)) { Text("Изменить профиль") }
                 OutlinedButton({ vm.logout() }) { Text("Выйти") }
             }
         }
@@ -104,8 +105,8 @@ private fun Section(empty: Boolean, emptyText: String, content: @Composable Colu
 
 @Composable
 private fun Avatar(data: AppData, name: String) {
-    Box(Modifier.size(96.dp).clip(CircleShape).background(Rose), Alignment.Center) {
-        Text(name.take(1).uppercase(), fontSize = 40.sp, color = Brown)
+    Box(Modifier.size(72.dp).clip(CircleShape).background(Rose), Alignment.Center) {
+        Text(name.take(1).uppercase(), fontSize = 30.sp, color = Brown)
         data.avatarPath?.let { AsyncImage(it, "Аватарка", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
