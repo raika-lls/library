@@ -135,7 +135,7 @@ class FlowTest {
         rule.onNode(hasSetTextAction()).performTextInput("ais")
         see("aisha")
         tap("Қосу")
-        see("Досым ✓")
+        waitFor("Қайтару") // заявка жіберілді, aisha әлі қабылдаған жоқ
         shot("14-friends")
         tap("aisha")
         see("Дос парақшасы")

@@ -16,20 +16,49 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 import kz.team.bookdiary.model.Person
+import kz.team.bookdiary.model.Relation
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
 fun FriendsScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
-    val data by vm.data.collectAsStateWithLifecycle()
+    val relations by vm.relations.collectAsStateWithLifecycle()
+    val foundPeople by vm.foundPeople.collectAsStateWithLifecycle()
+    val error by vm.friendsError.collectAsStateWithLifecycle()
+    val owner = LocalLifecycleOwner.current
     var query by rememberSaveable { mutableStateOf("") }
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val people = remember(profiles) { profiles.map { (id, profile) -> Person(id, profile) } }
-    val friends = data.friends.orEmpty()
-    val shown = if (query.isBlank()) people.filter { it.id in friends } else people.filter { it.matches(query) }
+    fun with(relation: Relation) = people.filter { relations[it.id] == relation }
+    val shown = when {
+        query.isBlank() -> with(Relation.FRIEND)
+        vm.sharedFriends -> foundPeople.orEmpty()
+        else -> people.filter { it.matches(query) }
+    }
+
+    if (vm.sharedFriends) {
+        // Экран ашық тұрғанда жаңа заявкалар әр 15 секунд сайын тексеріледі
+        LaunchedEffect(owner) {
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    vm.refreshFriends()
+                    delay(15_000)
+                }
+            }
+        }
+        // Жазу тоқтағаннан кейін 700 мс күтеді; жаңа әріп жазылса, ескі сұраныс тоқтайды
+        LaunchedEffect(query) {
+            delay(700)
+            vm.searchPeople(query)
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -40,22 +69,37 @@ fun FriendsScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
             query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Досты іздеу: никнейм немесе нөмір") },
         )
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (query.isBlank()) {
+            People("Келген заявкалар", with(Relation.RECEIVED), relations, vm, onOpen)
+            People("Жіберілген заявкалар", with(Relation.SENT), relations, vm, onOpen)
+        }
         Text(if (query.isBlank()) "Менің достарым" else "Табылғандар", style = MaterialTheme.typography.titleMedium, color = Brown)
-        if (shown.isEmpty()) {
+        if (shown.isEmpty() && (query.isBlank() || !vm.sharedFriends || foundPeople != null)) {
             Text(
                 if (query.isBlank()) "Әзірге дос жоқ. Никнеймін жазып іздеңіз." else "Ешкім табылмады.",
                 color = Wood,
             )
         }
         shown.forEach { person ->
-            PersonRow(person, person.id in friends, { vm.toggleFriend(person.id) }) { onOpen(person.id) }
+            PersonRow(person, relations[person.id] ?: Relation.NONE, vm) { onOpen(person.id) }
         }
-        Text("Іздеу осы телефонда сақталған профильдер арасында жүреді.", style = MaterialTheme.typography.bodySmall, color = Wood)
+        if (!vm.sharedFriends) Text("Іздеу осы телефонда сақталған профильдер арасында жүреді.", style = MaterialTheme.typography.bodySmall, color = Wood)
     }
 }
 
 @Composable
-private fun PersonRow(person: Person, friend: Boolean, onToggle: () -> Unit, onOpen: () -> Unit) {
+private fun People(title: String, people: List<Person>, relations: Map<String, Relation>, vm: AppViewModel, onOpen: (String) -> Unit) {
+    if (people.isEmpty()) return
+    Text(title, style = MaterialTheme.typography.titleMedium, color = Brown)
+    people.forEach { person ->
+        PersonRow(person, relations[person.id] ?: Relation.NONE, vm) { onOpen(person.id) }
+    }
+}
+
+@Composable
+private fun PersonRow(person: Person, relation: Relation, vm: AppViewModel, onOpen: () -> Unit) {
+    val onToggle = { vm.toggleFriend(person.id) }
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PersonAvatar(person, 48)
@@ -64,7 +108,15 @@ private fun PersonRow(person: Person, friend: Boolean, onToggle: () -> Unit, onO
                 val done = person.data.shelves.values.count { it == Shelf.DONE }
                 Text("Оқылған кітап: $done", style = MaterialTheme.typography.bodySmall, color = Wood)
             }
-            if (friend) OutlinedButton(onToggle) { Text("Досым ✓") } else Button(onToggle) { Text("Қосу") }
+            when (relation) {
+                Relation.NONE -> Button(onToggle) { Text("Қосу") }
+                Relation.SENT -> OutlinedButton(onToggle) { Text("Қайтару") }
+                Relation.RECEIVED -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Button(onToggle) { Text("Қабылдау") }
+                    TextButton({ vm.removeFriend(person.id) }) { Text("Қабылдамау") }
+                }
+                Relation.FRIEND -> OutlinedButton(onToggle) { Text("Досым ✓") }
+            }
         }
     }
 }

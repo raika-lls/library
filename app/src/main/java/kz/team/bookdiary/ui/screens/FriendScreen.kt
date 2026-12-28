@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.model.Person
 import kz.team.bookdiary.model.Book
+import kz.team.bookdiary.model.Relation
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.theme.*
@@ -21,14 +22,14 @@ import kz.team.bookdiary.ui.theme.*
 /** Страница друга: его уголок, отзывы и советы. Только просмотр. */
 @Composable
 fun FriendScreen(vm: AppViewModel, id: String, onOpen: (String) -> Unit) {
-    val data by vm.data.collectAsStateWithLifecycle()
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val theirs = profiles[id] ?: return
     val person = Person(id, theirs)
     val done = vm.booksOn(theirs, Shelf.DONE)
     val books = vm.booksOn(theirs, Shelf.READING) + done
     val reviews = theirs.reviews.orEmpty()
-    val friend = id in data.friends.orEmpty()
+    val relations by vm.relations.collectAsStateWithLifecycle()
+    val relation = relations[id] ?: Relation.NONE
     var tab by rememberSaveable { mutableIntStateOf(0) }
     fun show(book: Book) { vm.peek(book); onOpen(book.id) }
 
@@ -45,8 +46,12 @@ fun FriendScreen(vm: AppViewModel, id: String, onOpen: (String) -> Unit) {
             Text(person.name, style = MaterialTheme.typography.titleMedium, color = Brown)
             person.nick?.let { Text("@$it", color = Wood, style = MaterialTheme.typography.bodySmall) }
             theirs.bio?.let { Text(it) }
-            if (friend) OutlinedButton({ vm.toggleFriend(id) }, Modifier.fillMaxWidth()) { Text("Досым ✓") }
-            else Button({ vm.toggleFriend(id) }, Modifier.fillMaxWidth()) { Text("Досқа қосу") }
+            when (relation) {
+                Relation.NONE -> Button({ vm.toggleFriend(id) }, Modifier.fillMaxWidth()) { Text("Досқа қосу") }
+                Relation.SENT -> OutlinedButton({ vm.toggleFriend(id) }, Modifier.fillMaxWidth()) { Text("Заявка жіберілді") }
+                Relation.RECEIVED -> Button({ vm.toggleFriend(id) }, Modifier.fillMaxWidth()) { Text("Заявканы қабылдау") }
+                Relation.FRIEND -> OutlinedButton({ vm.toggleFriend(id) }, Modifier.fillMaxWidth()) { Text("Досым ✓") }
+            }
         }
         TabRow(tab) {
             listOf("Бұрышы", "Пікірлері", "Ұсынады").forEachIndexed { i, title ->

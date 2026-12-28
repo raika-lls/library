@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kz.team.bookdiary.data.OpenLibrarySource
 import kz.team.bookdiary.BookDiaryApp
+import kz.team.bookdiary.data.FriendsRepository
+import kz.team.bookdiary.data.FriendsResponse
 import kz.team.bookdiary.data.LibraryRepository
 import kz.team.bookdiary.data.hasInternet
 import kz.team.bookdiary.data.internetChanges
@@ -98,6 +100,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         _data.value = initial
         _user.value = name
+        server?.saved(name)?.let { _serverFriends.value = it.relations() }
         observation = storage.observe(name).filterNotNull().onEach { _data.value = it }
             .launchIn(viewModelScope)
     }
@@ -111,6 +114,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         observation?.cancel()
         profileObservation?.cancel()
         _profiles.value = emptyMap()
+        _serverFriends.value = emptyMap()
+        _foundPeople.value = null
+        _friendsError.value = null
         _failed.value = emptySet()
         clearSearch()
         _found.value = emptyMap()
@@ -133,11 +139,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _found = MutableStateFlow<Map<String, Book>>(emptyMap())
     val found: StateFlow<Map<String, Book>> = _found.asStateFlow()
 
+    // Достар: сервер бапталса — ортақ серверден, әйтпесе осы телефондағы аккаунттардан
+    private val server: FriendsRepository? = (app as BookDiaryApp).friends
+    val sharedFriends = server != null
+    private val _serverFriends = MutableStateFlow(emptyMap<String, Relation>())
+
+    val relations: StateFlow<Map<String, Relation>> =
+        combine(_user, _data, _profiles, _serverFriends) { user, data, profiles, fromServer ->
+            when {
+                user == null -> emptyMap()
+                server != null -> fromServer
+                else -> Friendship.relations(user, data, profiles)
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Серверден табылғандар; null — іздеу әлі жасалмаған. */
+    private val _foundPeople = MutableStateFlow<List<Person>?>(null)
+    val foundPeople: StateFlow<List<Person>?> = _foundPeople.asStateFlow()
+
+    private val _friendsError = MutableStateFlow<String?>(null)
+    val friendsError: StateFlow<String?> = _friendsError.asStateFlow()
+
     init {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { storage.prepare() }
             openAccount()
             _authBusy.value = false
+        }
+
+        // Желі қосылғанда жанрлар интернетсіз іздеуге сақталады; желі үзілсе, тоқтайды
+        viewModelScope.launch {
+            online.collectLatest { connected ->
+                if (!connected) return@collectLatest
+                try {
+                    storage.saveGenres()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Бұл тек қосымша дайындық: қатесі қосымшаны тоқтатпауы керек
+                }
+            }
         }
 
         // Поиск запускается сам, когда пользователь перестал печатать
@@ -361,9 +402,69 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { storage.saveProfiles(owner, people) }
     }
 
-    fun toggleFriend(id: String) = change {
-        val friends = it.friends.orEmpty()
-        it.copy(friends = if (id in friends) friends - id else friends + id)
+    /** Бір батырма: заявка жібереді, келгенін қабылдайды, ал жіберілген заявканы немесе досты өшіреді. */
+    fun toggleFriend(id: String) = when (relations.value[id] ?: Relation.NONE) {
+        Relation.NONE -> friendAction(id, { user -> send(user, id) }) { storage.update(it) { data -> Friendship.add(data, id) } }
+        Relation.RECEIVED -> friendAction(id, { user -> accept(user, id) }) { storage.update(it) { data -> Friendship.add(data, id) } }
+        Relation.SENT, Relation.FRIEND -> removeFriend(id)
+    }
+
+    /** Заявканы қабылдамау, қайтарып алу немесе достардан өшіру: екі жақтан да өшеді. */
+    fun removeFriend(id: String) = friendAction(id, { user -> remove(user, id) }) { user ->
+        storage.update(user) { Friendship.remove(it, id) }
+        storage.update(id) { Friendship.remove(it, user) }
+    }
+
+    private fun friendAction(
+        id: String,
+        remote: suspend FriendsRepository.(String) -> FriendsResponse,
+        local: suspend (String) -> Unit,
+    ) {
+        val user = _user.value ?: return
+        if (id == user) return
+        viewModelScope.launch {
+            if (server == null) local(user) else askServer(user) { showFriends(user, server.remote(user)) }
+        }
+    }
+
+    /** Жаңа заявкаларды серверден алады. Сервер жоқ болса, Room өзгерісті өзі жібереді. */
+    suspend fun refreshFriends() {
+        val user = _user.value ?: return
+        val server = server ?: return
+        askServer(user) { showFriends(user, server.refresh(user, _data.value)) }
+    }
+
+    suspend fun searchPeople(query: String) {
+        val user = _user.value ?: return
+        val server = server ?: return
+        _foundPeople.value = null
+        if (query.trim().length < 2) return
+        askServer(user) {
+            val people = server.search(user, query)
+            storage.saveProfiles(user, people)
+            if (_user.value == user) _foundPeople.value = people
+        }
+    }
+
+    private suspend fun showFriends(user: String, list: FriendsResponse) {
+        storage.saveProfiles(user, list.people())
+        if (_user.value == user) _serverFriends.value = list.relations()
+    }
+
+    private suspend fun askServer(user: String, action: suspend () -> Unit) {
+        val error = try {
+            action()
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            "Достар серверімен байланыс жоқ"
+        } catch (e: HttpException) {
+            if (e.code() == 409) "Бұл никнейм немесе нөмір серверде бос емес" else "Сервер жауап бермейді (код ${e.code()})"
+        } catch (e: Exception) {
+            "Сервер жауабы оқылмады"
+        }
+        if (_user.value == user) _friendsError.value = error
     }
 
     /** Чужую книгу можно посмотреть, но без чужого файла. */

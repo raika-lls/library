@@ -5,3 +5,7 @@
 -keep class kz.team.bookdiary.data.SearchResponse { *; }
 -keep class kz.team.bookdiary.data.BookDto { *; }
 -keep class kz.team.bookdiary.data.WorkDto { *; }
+-keep class kz.team.bookdiary.data.ProfileDto { *; }
+-keep class kz.team.bookdiary.data.PersonDto { *; }
+-keep class kz.team.bookdiary.data.PeopleResponse { *; }
+-keep class kz.team.bookdiary.data.FriendsResponse { *; }
