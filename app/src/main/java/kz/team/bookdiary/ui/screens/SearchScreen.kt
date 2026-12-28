@@ -71,7 +71,7 @@ fun SearchScreen(vm: SearchViewModel, library: LibraryViewModel, onOpen: (String
                         items(state.books, key = { it.id }) { book ->
                             BookCard(book, book.id in data.favorites, { library.toggleFavorite(book.id) }, { onOpen(book.id) })
                         }
-                }
+                    }
                 }
             }
         }

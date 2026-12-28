@@ -27,3 +27,10 @@ jobs:
         with:
           name: screenshots
           path: shots
+      - if: always()
+        name: Print screenshots
+        run: |
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          for f in shots/*.png; do
+            echo "IMG $(basename $f .png) $(convert $f -resize 540x -quality 82 jpg:- | base64 -w0)"
+          done
