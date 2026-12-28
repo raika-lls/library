@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { ref: fc806aa349a6ffc1d1e4adcb6385926264c13d7b, path: src }
+        with: { ref: c3d93b47dd64e59b76191830899e29f6baf35990, path: src }
       - uses: actions/checkout@v4
         with: { ref: qa-check, path: demo }
       - uses: actions/setup-java@v4
