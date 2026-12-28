@@ -14,6 +14,8 @@ import kotlinx.coroutines.withContext
 import kz.team.bookdiary.data.OpenLibrarySource
 import kz.team.bookdiary.BookDiaryApp
 import kz.team.bookdiary.data.LibraryRepository
+import kz.team.bookdiary.data.hasInternet
+import kz.team.bookdiary.data.internetChanges
 import kz.team.bookdiary.reminder.Reminders
 import retrofit2.HttpException
 import java.io.IOException
@@ -25,7 +27,7 @@ sealed interface SearchState {
     data object Idle : SearchState
     data object Loading : SearchState
     data object Empty : SearchState
-    data class Success(val books: List<Book>, val offline: Boolean = false) : SearchState
+    data class Success(val books: List<Book>, val offline: Boolean = false, val canRetry: Boolean = true) : SearchState
     data class Error(val message: String) : SearchState
 }
 
@@ -35,6 +37,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val storage = (app as BookDiaryApp).let {
         LibraryRepository(it.storage, it.searchCache, OpenLibrarySource())
     }
+    val online = app.internetChanges().stateIn(viewModelScope, SharingStarted.Eagerly, app.hasInternet())
     private var observation: Job? = null
     private var profileObservation: Job? = null
     private val _profiles = MutableStateFlow(emptyMap<String, AppData>())
@@ -91,7 +94,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .launchIn(viewModelScope)
         storage.lastSearch(name)?.let { saved ->
             _found.value = saved.books.associateBy { it.id }
-            _searchState.value = SearchState.Success(saved.books, offline = true)
+            _searchState.value = SearchState.Success(saved.books, offline = true, canRetry = false)
         }
         _data.value = initial
         _user.value = name
@@ -187,22 +190,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val user = _user.value ?: return
-        lastQuery = "${_title.value}|${_author.value}|$subject"
+        val title = _title.value
+        val author = _author.value
+        val genre = subject
+        lastQuery = "$title|$author|$genre"
         searchJob = viewModelScope.launch {
-            _searchState.value = SearchState.Loading
-            _searchState.value = try {
-                val result = storage.searchBooks(user, _title.value, _author.value, subject)
-                val books = result.books
-                _found.update { old -> old + books.associateBy { it.id } }
-                if (books.isEmpty()) SearchState.Empty else SearchState.Success(books, result.offline)
-            } catch (e: CancellationException) {
-                throw e // отмену корутины нельзя проглатывать
-            } catch (e: IOException) {
-                SearchState.Error("Интернет байланысы жоқ")
-            } catch (e: HttpException) {
-                SearchState.Error("Сервер жауап бермейді (код ${e.code()})")
-            } catch (e: Exception) {
-                SearchState.Error("Сервер жауабы оқылмады")
+            // При смене сети отменяем незавершённый запрос и повторяем только текущий.
+            online.collectLatest { connected ->
+                if (title != _title.value || author != _author.value || genre != subject) return@collectLatest
+                _searchState.value = SearchState.Loading
+                _searchState.value = try {
+                    val result = storage.searchBooks(user, title, author, genre, connected)
+                    val books = result.books
+                    _found.update { old ->
+                        old + books.associate { book ->
+                            book.id to book.copy(description = book.description ?: old[book.id]?.description)
+                        }
+                    }
+                    if (books.isEmpty()) SearchState.Empty else SearchState.Success(books, result.offline)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    SearchState.Error("Интернет байланысы жоқ")
+                } catch (e: HttpException) {
+                    SearchState.Error("Сервер жауап бермейді (код ${e.code()})")
+                } catch (e: Exception) {
+                    SearchState.Error("Сервер жауабы оқылмады")
+                }
             }
         }
     }
@@ -211,27 +225,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _failed = MutableStateFlow<Set<String>>(emptySet())
     val failed: StateFlow<Set<String>> = _failed.asStateFlow()
 
-    fun loadDescription(id: String) {
+    suspend fun loadDescription(id: String, connected: Boolean) {
         val book = book(id) ?: return
         if (book.description != null || !id.startsWith("OL")) return
         _failed.update { it - id }
         val owner = _user.value ?: return
-        viewModelScope.launch {
-            val text = try {
-                storage.description(id) ?: "Сипаттама әзірге жоқ"
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _failed.update { it + id }
-                return@launch
-            }
-            if (_user.value != owner) return@launch
-            val updated = book.copy(description = text)
-            _found.update { it + (id to updated) }
-            change { data ->
-                val current = data.books[id] ?: return@change data
-                data.copy(books = data.books + (id to current.copy(description = text)))
-            }
+        val text = try {
+            storage.description(id, connected) ?: "Сипаттама әзірге жоқ"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (_user.value == owner) _failed.update { it + id }
+            return
+        }
+        if (_user.value != owner) return
+        _found.update { it + (id to book.copy(description = text)) }
+        change { data ->
+            val current = data.books[id] ?: return@change data
+            data.copy(books = data.books + (id to current.copy(description = text)))
         }
     }
 

@@ -34,13 +34,23 @@ private val genres = listOf(
 fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Unit) {
     val title by vm.title.collectAsStateWithLifecycle()
     val author by vm.author.collectAsStateWithLifecycle()
+    val online by vm.online.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
     val data by vm.data.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SearchForm(title, author, vm::onTitleChange, vm::onAuthorChange, vm::search, vm::clearSearch)
-        if ((searchState as? SearchState.Success)?.offline == true) {
-            Text("Сақталған іздеу нәтижелері", style = MaterialTheme.typography.labelLarge)
+        val saved = searchState as? SearchState.Success
+        if (saved?.offline == true) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    if (!online) Text("Интернет байланысы жоқ")
+                    Text("Сақталған іздеу нәтижелері", style = MaterialTheme.typography.labelLarge)
+                }
+                if (saved.canRetry) {
+                    TextButton(vm::retry) { Text("Қайталау") }
+                }
+            }
         }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when (val state = searchState) {

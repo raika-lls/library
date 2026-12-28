@@ -32,18 +32,25 @@ class LibraryRepository(
 
     suspend fun lastSearch(user: String) = cache.latest(prefix(user))
 
-    suspend fun searchBooks(user: String, title: String, author: String, subject: String): SearchResult {
+    suspend fun searchBooks(user: String, title: String, author: String, subject: String, online: Boolean = true): SearchResult {
         val key = prefix(user) + Gson().toJson(listOf(title.trim(), author.trim(), subject))
+        suspend fun saved() = (cache.find(key) ?: lastSearch(user))?.let {
+            SearchResult(it.books, offline = true)
+        }
+        if (!online) return saved() ?: throw IOException("Offline")
         val books = try {
             source.search(title, author, subject).distinctBy { it.id }
         } catch (error: Exception) {
             if (error !is IOException && error !is HttpException) throw error
-            val saved = cache.find(key) ?: lastSearch(user) ?: throw error
-            return SearchResult(saved.books, offline = true)
+            return saved() ?: throw error
         }
         if (books.isNotEmpty()) cache.save(key, books)
         return SearchResult(books, offline = false)
     }
 
-    suspend fun description(id: String) = source.description(id)?.also { cache.saveDescription(id, it) }
+    suspend fun description(id: String, online: Boolean): String? {
+        cache.description(id)?.let { return it }
+        if (!online) throw IOException("Offline")
+        return source.description(id)?.also { cache.saveDescription(id, it) }
+    }
 }

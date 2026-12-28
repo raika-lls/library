@@ -112,6 +112,52 @@ class DatabaseTest {
         assertEquals(listOf(abai), result.books)
     }
 
+    @Test fun descriptionComesFromRoomEvenAfterAnotherSearch() = runBlocking {
+        var calls = 0
+        val source = object : BookSource by offline {
+            override suspend fun description(bookId: String): String {
+                calls++
+                return "Роман-эпопея"
+            }
+        }
+        val cache = RoomBookCache(db.cache())
+        cache.save("first", listOf(abai))
+        val repo = LibraryRepository(storage(), cache, source)
+        assertEquals("Роман-эпопея", repo.description(abai.id, online = true))
+        cache.save("second", listOf(abai.copy(id = "OL2W")))
+        val reopened = LibraryRepository(storage(), RoomBookCache(db.cache()), source)
+        assertEquals("Роман-эпопея", reopened.description(abai.id, online = false))
+        assertEquals("Роман-эпопея", reopened.description(abai.id, online = true))
+        assertEquals(1, calls)
+    }
+
+    @Test fun offlineMissSkipsNetworkAndReconnectRefreshesData() = runBlocking {
+        var calls = 0
+        val source = object : BookSource {
+            override suspend fun search(title: String, author: String, subject: String): List<Book> {
+                calls++
+                return listOf(abai.copy(year = 1941 + calls))
+            }
+            override suspend fun description(bookId: String): String {
+                calls++
+                return "Online"
+            }
+        }
+        val repo = LibraryRepository(storage(), RoomBookCache(db.cache()), source)
+        suspend fun search(connected: Boolean) = repo.searchBooks("aisha", "абай", "", "", connected)
+        assertEquals(true, runCatching { search(false) }.exceptionOrNull() is IOException)
+        assertEquals(0, calls)
+        assertEquals(listOf(abai), search(true).books)
+        assertEquals(listOf(abai), search(false).books)
+        assertEquals(true, runCatching { repo.description(abai.id, false) }.exceptionOrNull() is IOException)
+        assertEquals(1, calls)
+        assertEquals(1943, search(true).books.single().year)
+        assertEquals(1943, search(false).books.single().year)
+        assertEquals("Online", repo.description(abai.id, true))
+        assertEquals("Online", repo.description(abai.id, false))
+        assertEquals(3, calls)
+    }
+
     @Test fun invalidLegacyJsonIsKeptForRecovery() = runBlocking {
         prefs.edit().putString("password:aisha", "hash").putString("data:aisha", "{").commit()
         storage().prepare()

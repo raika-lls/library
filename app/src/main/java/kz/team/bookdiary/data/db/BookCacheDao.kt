@@ -28,6 +28,9 @@ interface BookCacheDao {
     @Query("SELECT * FROM cached_books WHERE id IN (:ids)")
     suspend fun byIds(ids: List<String>): List<CachedBookEntity>
 
+    @Query("SELECT description FROM cached_books WHERE id = :id")
+    suspend fun description(id: String): String?
+
     @Query("UPDATE cached_books SET description = :text WHERE id = :id")
     suspend fun saveDescription(id: String, text: String)
 

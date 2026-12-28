@@ -11,6 +11,7 @@ interface BookCache {
     suspend fun latest(prefix: String): SavedSearch?
     suspend fun find(query: String): SavedSearch?
     suspend fun save(query: String, books: List<Book>)
+    suspend fun description(id: String): String?
     suspend fun saveDescription(id: String, text: String)
     suspend fun all(): List<Book>
 
@@ -34,6 +35,7 @@ class RoomBookCache(
     override suspend fun save(query: String, books: List<Book>) =
         dao.save(CachedSearchEntity(query, now()), books.map(::CachedBookEntity))
 
+    override suspend fun description(id: String) = dao.description(id)
     override suspend fun saveDescription(id: String, text: String) = dao.saveDescription(id, text)
     override suspend fun all() = dao.all().map { it.book }
     override suspend fun deleteOlderThan(days: Int) = dao.deleteOlderThan(now() - days * DAY_MS)
