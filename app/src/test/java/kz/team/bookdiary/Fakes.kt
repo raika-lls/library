@@ -44,7 +44,7 @@ class FakeStorage(override var user: String? = "aisha") : AppStorage {
     }
 
     override fun login(name: String, password: String): String? {
-        if (passwords[name] != password) return "Неверное имя или пароль"
+        if (passwords[name] != password) return "Неверный логин или пароль"
         user = name
         return null
     }

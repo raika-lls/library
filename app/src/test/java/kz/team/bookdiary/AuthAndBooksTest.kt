@@ -16,11 +16,22 @@ class AuthAndBooksTest {
         assertFalse(Auth.verify("secret123", "broken"))
     }
 
-    @Test fun registrationFormIsChecked() {
-        assertNotNull(Auth.check("ab", "secret123"))
-        assertNotNull(Auth.check("aisha", "123"))
-        assertNotNull(Auth.check("aisha", "secret123", "other123"))
-        assertNull(Auth.check("aisha", "secret123", "secret123"))
+    @Test fun weakPasswordsAreRejected() {
+        listOf("Ab1!", "abcdefg1!", "ABCDEFG1!", "Abcdefgh!", "Abcdefg12", "Abc def1!", "Qwerty12!", "Aisha2026!")
+            .forEach { assertNotNull(it, Auth.checkRegistration("aisha", it, it)) }
+        assertNotNull(Auth.checkRegistration("aisha", "Kitap2026!", "Kitap2027!"))
+        assertNull(Auth.checkRegistration("aisha", "Kitap2026!", "Kitap2026!"))
+    }
+
+    @Test fun nicknameAndPhoneAreChecked() {
+        assertNotNull(Auth.loginError("ab"))
+        assertNotNull(Auth.loginError("1abc"))
+        assertNotNull(Auth.loginError("8701"))
+        assertNull(Auth.loginError("aisha_01"))
+        assertNull(Auth.loginError("Айым"))
+        assertEquals("+77011234567", Auth.key("8 701 123-45-67"))
+        assertEquals("+77011234567", Auth.key("+7 (701) 123 45 67"))
+        assertNull(Auth.checkLogin("aisha", "old123"))
     }
 
     @Test fun everyReadableBookHasItsText() {

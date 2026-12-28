@@ -106,6 +106,24 @@ class LibraryViewModel(
     fun setPages(id: String, pages: Int) = users.update { it.copy(pagesRead = it.pagesRead + (id to pages)) }
     fun buy(item: Decoration) = users.update { Rules.buy(it, item) }
     fun togglePlaced(id: String) = users.update { Rules.togglePlaced(it, id) }
+    fun updateProfile(name: String, bio: String) = users.update {
+        it.copy(displayName = name.trim().take(30).ifEmpty { null }, bio = bio.trim().take(150).ifEmpty { null })
+    }
+
+    fun setAvatar(uri: Uri) {
+        viewModelScope.launch {
+            val path = users.importCover(uri) ?: return@launch
+            users.update { it.copy(avatarPath = path) }
+        }
+    }
+
+    fun saveReview(id: String, rating: Int, text: String, recommend: Boolean) {
+        val book = book(id) ?: return
+        users.update { Rules.saveReview(it, book, Review(rating.coerceIn(1, 5), text.trim().take(1000), recommend)) }
+    }
+
+    fun deleteReview(id: String) = users.update { it.copy(reviews = it.reviews.orEmpty() - id) }
+
     fun setLanguage(language: String) = users.update { it.copy(language = language) }
     fun setShelfColor(index: Int) = users.update { it.copy(shelfColor = index.coerceIn(0, 5)) }
 

@@ -20,10 +20,10 @@ class AuthViewModel(private val users: UserRepository) : ViewModel() {
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
     fun register(name: String, password: String, repeat: String) =
-        enter(Auth.check(name, password, repeat)) { users.register(name, password) }
+        enter(Auth.checkRegistration(name, password, repeat)) { users.register(name, password) }
 
     fun login(name: String, password: String) =
-        enter(Auth.check(name, password)) { users.login(name, password) }
+        enter(Auth.checkLogin(name, password)) { users.login(name, password) }
 
     fun clearError() { _error.value = null }
 

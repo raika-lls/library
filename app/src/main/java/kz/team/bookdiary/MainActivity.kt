@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -65,7 +65,7 @@ private fun App(
     val tabs = listOf(
         Triple("main", if (kk) "Басты" else "Главная", Icons.Filled.Home),
         Triple("search", if (kk) "Іздеу" else "Поиск", Icons.Filled.Search),
-        Triple("home", if (kk) "Бұрышым" else "Уголок", Icons.Filled.Favorite),
+        Triple("home", "Профиль", Icons.Filled.Person),
         Triple("shelves", if (kk) "Сөрелер" else "Полки", Icons.Filled.Menu),
         Triple("awards", if (kk) "Марапаттар" else "Награды", Icons.Filled.Star),
     )
@@ -126,7 +126,7 @@ private fun App(
                     onClick = { openTab(target) },
                     icon = {
                         if (target == "home") {
-                            // Уголок выделен круглой кнопкой по центру
+                            // Профиль выделен круглой кнопкой по центру
                             Box(Modifier.size(46.dp).background(Wheat, CircleShape), Alignment.Center) {
                                 Icon(icon, label, tint = Color.White)
                             }
@@ -143,7 +143,7 @@ private fun App(
             composable("main") { FeedScreen(vm, { openTab("search") }) { open("book/$it") } }
             composable("read/{id}") { ReaderScreen(vm, it.arguments?.getString("id").orEmpty()) }
             composable("home") {
-                HomeScreen(vm, auth::logout, { open("shop") }, { openTab("search") }) { open("book/$it") }
+                ProfileScreen(vm, user, auth::logout, { open("shop") }, { openTab("search") }) { open("book/$it") }
             }
             composable("shop") { ShopScreen(vm) }
             composable("add") {

@@ -37,7 +37,7 @@ class FlowTest {
     }
 
     private fun enter(name: String, password: String) {
-        rule.onNodeWithText("Имя пользователя").performTextReplacement(name)
+        rule.onNodeWithText("Никнейм или номер телефона").performTextReplacement(name)
         rule.onNodeWithText("Пароль").performTextReplacement(password)
     }
 
@@ -45,8 +45,12 @@ class FlowTest {
     fun everyButtonAndTransition() {
         shot("01-login")
         tap("Регистрация")
-        enter("aisha", "secret123")
-        rule.onNodeWithText("Повторите пароль").performTextInput("secret123")
+        enter("aisha", "123456")
+        rule.onNodeWithText("Повторите пароль").performScrollTo().performTextInput("123456")
+        scrollTap("Создать аккаунт")
+        waitFor("Пароль не подходит")
+        enter("aisha", "Kitap2026!")
+        rule.onNodeWithText("Повторите пароль").performScrollTo().performTextReplacement("Kitap2026!")
         scrollTap("Создать аккаунт")
         waitFor("Искать книги")
         shot("02-main")
@@ -75,16 +79,29 @@ class FlowTest {
         shot("04-reader")
         back()
         scrollTap("Прочитал")
+        rule.onNodeWithContentDescription("Оценка 5").performScrollTo().performClick()
+        rule.onNodeWithText("Что понравилось?").performScrollTo().performTextInput("Очень мудрая книга")
+        scrollTap("Сохранить отзыв")
+        see("Обновить отзыв")
         back()
         waitFor("Искать книги")
 
-        tap("Уголок"); see("Мой уютный уголок ♡")
-        rule.onNodeWithContentDescription("Украсить уголок").performClick()
+        tap("Профиль"); see("@aisha")
+        scrollTap("Изменить профиль")
+        rule.onNodeWithText("О себе").performTextInput("Люблю классику и чай")
+        tap("Сохранить")
+        see("Люблю классику и чай")
+        rule.onNode(hasText("Отзывы") and hasClickAction()).performScrollTo().performClick()
+        see("Очень мудрая книга")
+        shot("05a-reviews")
+        rule.onNode(hasText("Уголок") and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Украсить уголок").performScrollTo().performClick()
         see("Магазин украшений")
         shot("05-shop")
         rule.onNodeWithText("40").performClick()
         back()
-        rule.onNodeWithContentDescription("Добавить книгу").performScrollTo()
+        rule.onRoot().performTouchInput { swipeUp() }
+        rule.waitForIdle()
         shot("06-corner")
         rule.onNodeWithContentDescription("Добавить книгу").performClick()
         see("Найти книгу")
@@ -106,13 +123,13 @@ class FlowTest {
         tap("Награды"); see("Мои награды"); shot("10-awards")
 
         // выход, неверный пароль, повторный вход: данные на месте
-        tap("Уголок")
+        tap("Профиль")
         scrollTap("Выйти")
         see("Войти")
-        enter("aisha", "wrong-password")
+        enter("aisha", "Wrong2026!")
         scrollTap("Войти")
-        waitFor("Неверное имя или пароль")
-        enter("Aisha", "secret123")
+        waitFor("Неверный логин или пароль")
+        enter("Aisha", "Kitap2026!")
         scrollTap("Войти")
         waitFor("Искать книги")
         // 50 за книгу + 30 за первую книгу + 20 за первое сообщение − 40 за цветок

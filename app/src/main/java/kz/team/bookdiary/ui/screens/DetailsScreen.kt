@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.model.Catalog
+import kz.team.bookdiary.model.Review
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.model.book
 import kz.team.bookdiary.ui.LibraryViewModel
@@ -103,9 +105,40 @@ fun DetailsScreen(vm: LibraryViewModel, bookId: String, onChat: () -> Unit, onRe
             if (book.description == null && bookId in failed) {
                 TextButton({ vm.loadDescription(bookId) }) { Text("Повторить") }
             }
+            ReviewCard(data.reviews.orEmpty()[bookId], { r, t, rec -> vm.saveReview(bookId, r, t, rec) }, { vm.deleteReview(bookId) })
             if (shelf != null) TextButton({ vm.remove(bookId) }) { Text("Убрать с полки") }
         }
         if (celebrate) Confetti { celebrate = false }
+    }
+}
+
+@Composable
+private fun ReviewCard(saved: Review?, onSave: (Int, String, Boolean) -> Unit, onDelete: () -> Unit) {
+    var rating by rememberSaveable(saved) { mutableIntStateOf(saved?.rating ?: 0) }
+    var text by rememberSaveable(saved) { mutableStateOf(saved?.text.orEmpty()) }
+    var recommend by rememberSaveable(saved) { mutableStateOf(saved?.recommend ?: false) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Мой отзыв", style = MaterialTheme.typography.titleMedium)
+            Row {
+                (1..5).forEach { n ->
+                    IconButton({ rating = n }, Modifier.semantics { contentDescription = "Оценка $n" }) {
+                        HeartCoin(28.dp, n <= rating)
+                    }
+                }
+            }
+            OutlinedTextField(text, { text = it.take(1000) }, Modifier.fillMaxWidth(), label = { Text("Что понравилось?") })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(recommend, { recommend = it })
+                Text("  Рекомендую эту книгу")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ onSave(rating, text, recommend) }, enabled = rating > 0) {
+                    Text(if (saved == null) "Сохранить отзыв" else "Обновить отзыв")
+                }
+                if (saved != null) TextButton(onDelete) { Text("Удалить") }
+            }
+        }
     }
 }
 

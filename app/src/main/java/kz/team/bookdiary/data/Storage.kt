@@ -30,7 +30,7 @@ class Storage(private val context: Context) : AppStorage {
     /** Возвращает текст ошибки или null. */
     override fun register(name: String, password: String): String? {
         val id = Auth.key(name)
-        if (prefs.contains("password:$id")) return "Такое имя уже занято"
+        if (prefs.contains("password:$id")) return "Такой никнейм или номер уже занят"
         val edit = prefs.edit().putString("password:$id", Auth.hash(password)).putString("user", id)
         // Первый аккаунт получает то, что было в приложении до появления входа
         prefs.getString("data", null)?.let { edit.putString("data:$id", it).remove("data") }
@@ -42,7 +42,7 @@ class Storage(private val context: Context) : AppStorage {
     override fun login(name: String, password: String): String? {
         val id = Auth.key(name)
         val stored = prefs.getString("password:$id", null)
-        if (stored == null || !Auth.verify(password, stored)) return "Неверное имя или пароль"
+        if (stored == null || !Auth.verify(password, stored)) return "Неверный логин или пароль"
         prefs.edit().putString("user", id).apply()
         user = id
         return null

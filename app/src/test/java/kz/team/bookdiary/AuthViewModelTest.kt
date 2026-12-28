@@ -36,13 +36,13 @@ class AuthViewModelTest {
         vm.login("aisha", "wrong-password")
         advanceUntilIdle()
 
-        assertEquals("Неверное имя или пароль", vm.error.value)
+        assertEquals("Неверный логин или пароль", vm.error.value)
         assertNull(vm.user.value)
     }
 
     @Test
     fun differentPasswordsAreRejectedBeforeStorage() = runTest {
-        vm.register("dana", "secret123", "secret124")
+        vm.register("dana", "Kitap2026!", "Kitap2027!")
 
         assertEquals("Пароли не совпадают", vm.error.value)
         assertFalse(vm.busy.value)
@@ -57,7 +57,7 @@ class AuthViewModelTest {
         vm.logout()
         assertEquals(AppData(), users.data.value)
 
-        vm.register("dana", "secret123", "secret123")
+        vm.register("dana", "Kitap2026!", "Kitap2026!")
         advanceUntilIdle()
         assertEquals(0, users.data.value.coins)
 

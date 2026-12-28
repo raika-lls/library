@@ -35,6 +35,7 @@ import java.io.File
 import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.model.booksOn
+import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.ui.LibraryViewModel
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.ui.CoinBadge
@@ -46,7 +47,7 @@ private val shelfPalettes = listOf(
 )
 
 @Composable
-fun HomeScreen(vm: LibraryViewModel, onLogout: () -> Unit, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
+fun CornerContent(vm: LibraryViewModel, onShop: () -> Unit, onAddBook: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val placed = Rules.decorations.filter { it.id in data.placed }
     val books = data.booksOn(Shelf.READING) + data.booksOn(Shelf.DONE)
@@ -61,23 +62,16 @@ fun HomeScreen(vm: LibraryViewModel, onLogout: () -> Unit, onShop: () -> Unit, o
     }
 
     Column(
-        Modifier.fillMaxSize().background(Beige).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxWidth().background(Beige).padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column {
-                Text(if (isKazakh) "Менің жайлы бұрышым ♡" else "Мой уютный уголок ♡", style = MaterialTheme.typography.headlineSmall, color = Brown)
-                Text(if (isKazakh) "Кітаптарың мен әдемі естеліктерің" else "Твои книги и красивые мелочи", color = Wood, style = MaterialTheme.typography.bodySmall)
-            }
-            CoinBadge(data.coins)
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton({ vm.setLanguage(if (isKazakh) "ru" else "kk") }, Modifier.weight(1f)) {
-                Text(if (isKazakh) "Қазақша · RU" else "Русский · ҚАЗ")
+                Text(if (isKazakh) "RU" else "ҚАЗ")
             }
             OutlinedButton({ showColors = true }, Modifier.weight(1f)) {
                 Text(if (isKazakh) "Реңк" else "Оттенок")
             }
+            CoinBadge(data.coins)
             FilledTonalIconButton(onShop, Modifier.size(48.dp).semantics { contentDescription = "Украсить уголок" }) {
                 Text("🛍️", fontSize = 22.sp)
             }
@@ -106,9 +100,8 @@ fun HomeScreen(vm: LibraryViewModel, onLogout: () -> Unit, onShop: () -> Unit, o
                 confirmButton = { TextButton({ showColors = false }) { Text(if (isKazakh) "Дайын" else "Готово") } },
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
             TextButton({ stickerPicker.launch("image/*") }) { Text(if (isKazakh) "＋ Стикер қосу" else "＋ Стикер из галереи") }
-            TextButton(onLogout) { Text(if (isKazakh) "Шығу" else "Выйти") }
         }
         // Обои 9:16; позиции полок заданы долями высоты картинки
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(18.dp))) {
@@ -169,6 +162,16 @@ private fun AddBookTile(onClick: () -> Unit) {
 private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
     val colors = listOf(Brick, Brown, Terracotta, Color(0xFF7A5230), Color(0xFF9C6B3C))
     val seed = Math.floorMod(book.id.hashCode(), 100)
+    val spine = Catalog.localSpine(book.id)
+    if (spine != null) {
+        AsyncImage(
+            spine, book.title,
+            Modifier.size(width = maxHeight * 0.25f, height = maxHeight * 1.12f)
+                .clickable(onClickLabel = book.title, onClick = onClick),
+            contentScale = ContentScale.FillBounds,
+        )
+        return
+    }
     Box(
         Modifier.size(width = (34 + seed % 3 * 5).dp, height = maxHeight * (0.82f + seed % 4 * 0.06f))
             .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
@@ -176,6 +179,12 @@ private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
             .clickable(onClickLabel = book.title, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        // Корешок: кусочек обложки, поверх него полоска с названием
+        val cover = Catalog.localCover(book.id) ?: book.coverUrl
+        if (cover != null) {
+            AsyncImage(cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        Box(Modifier.fillMaxHeight().width(18.dp).background(Color(0x99000000)))
         Text(book.title, color = Cream, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.vertical().rotate(-90f).padding(horizontal = 6.dp))
     }

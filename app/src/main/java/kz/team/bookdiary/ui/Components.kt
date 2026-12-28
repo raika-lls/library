@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kz.team.bookdiary.model.Book
+import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
@@ -44,8 +45,9 @@ fun BookCover(book: Book, modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(6.dp),
         )
-        if (book.coverUrl != null) {
-            AsyncImage(book.coverUrl, book.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        val cover = Catalog.localCover(book.id) ?: book.coverUrl
+        if (cover != null) {
+            AsyncImage(cover, book.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
 }
