@@ -7,6 +7,8 @@ adb logcat -G 16M
 adb shell settings put global hide_error_dialogs 1
 adb shell mkdir -p /data/local/tmp/shots
 gradle connectedDebugAndroidTest assembleRelease || status=1
+echo "=== UiCheck ==="
+adb logcat -d -s UiCheck
 
 # В тестах LeakCanary выключен, поэтому утечки ищем в обычном запуске приложения
 adb logcat -c
