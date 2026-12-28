@@ -102,7 +102,7 @@ class FlowTest {
         see("Войти")
         enter("aisha", "Wrong2026!")
         scrollTap("Войти")
-        waitFor("Неверное имя или пароль")
+        waitFor("Неверный логин или пароль")
         enter("Aisha", "Kitap2026!")
         scrollTap("Войти")
         waitFor("Искать книги")
