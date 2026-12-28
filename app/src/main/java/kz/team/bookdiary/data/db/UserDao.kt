@@ -25,7 +25,7 @@ interface UserDao {
 
     @Transaction
     @Query("SELECT * FROM users WHERE name != :name ORDER BY name")
-    suspend fun others(name: String): List<UserWithData>
+    fun others(name: String): Flow<List<UserWithData>>
 
     @Insert suspend fun insert(user: UserEntity)
     @Update suspend fun update(user: UserEntity)

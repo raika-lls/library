@@ -3,6 +3,7 @@ package kz.team.bookdiary.data
 import android.net.Uri
 import kotlinx.coroutines.flow.Flow
 import kz.team.bookdiary.model.AppData
+import kz.team.bookdiary.model.Person
 
 /** Копирует выбранный файл внутрь приложения; null — не получилось. */
 interface FileStore {
@@ -21,7 +22,8 @@ interface AppStorage : FileStore {
 
     /** Данные пользователя: новое значение приходит после каждой записи; null — такого пользователя нет. */
     fun observe(name: String): Flow<AppData?>
-    suspend fun others(name: String): Map<String, AppData>
+    fun profiles(owner: String): Flow<Map<String, AppData>>
+    suspend fun saveProfiles(owner: String, people: List<Person>)
     suspend fun update(name: String, change: (AppData) -> AppData)
 
     /** Возвращают текст ошибки или null. */

@@ -5,6 +5,7 @@ import kz.team.bookdiary.data.AppStorage
 import kz.team.bookdiary.data.RoomStorage
 import kz.team.bookdiary.data.RoomBookCache
 import kz.team.bookdiary.data.db.AppDatabase
+import kz.team.bookdiary.data.OfflineCovers
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -15,12 +16,14 @@ class BookDiaryApp : Application(), ImageLoaderFactory {
     val storage: AppStorage by lazy { RoomStorage(this, database) }
     val searchCache by lazy { RoomBookCache(database.cache()) }
 
-    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .diskCache {
-            DiskCache.Builder()
-                .directory(cacheDir.resolve("book_covers"))
-                .maxSizePercent(0.02)
-                .build()
-        }
-        .build()
+    override fun newImageLoader(): ImageLoader {
+        val cache = DiskCache.Builder()
+            .directory(cacheDir.resolve("book_covers"))
+            .maxSizePercent(0.02)
+            .build()
+        return ImageLoader.Builder(this)
+            .diskCache(cache)
+            .components { add(OfflineCovers(filesDir.resolve("covers"), cache)) }
+            .build()
+    }
 }

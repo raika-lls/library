@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kz.team.bookdiary.model.Person
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.ui.AppViewModel
@@ -21,8 +22,9 @@ import kz.team.bookdiary.ui.theme.*
 @Composable
 fun FriendScreen(vm: AppViewModel, id: String, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
-    val person = remember(id) { vm.person(id) }
-    val theirs = person.data
+    val profiles by vm.profiles.collectAsStateWithLifecycle()
+    val theirs = profiles[id] ?: return
+    val person = Person(id, theirs)
     val done = vm.booksOn(theirs, Shelf.DONE)
     val books = vm.booksOn(theirs, Shelf.READING) + done
     val reviews = theirs.reviews.orEmpty()

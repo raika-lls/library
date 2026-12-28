@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.withTransaction
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
+import kz.team.bookdiary.data.db.ProfileEntity
+import kz.team.bookdiary.model.Person
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -35,8 +41,36 @@ class RoomStorage(
     override fun observe(name: String): Flow<AppData?> =
         dao.observe(name).map { it?.toAppData() }.distinctUntilChanged()
 
-    override suspend fun others(name: String) =
-        dao.others(name).associate { it.user.name to it.toAppData() }
+    private val gson = Gson()
+
+    override fun profiles(owner: String) = combine(dao.others(owner), db.profiles().observe(owner)) { local, saved ->
+        val remote = saved.associate { row ->
+            val library = gson.fromJson(row.libraryJson, AppData::class.java)
+            row.profileId to library.copy(displayName = row.displayName, bio = row.bio, avatarPath = row.avatarUrl)
+        }
+        // При совпадении логинов используем актуальный профиль с устройства.
+        remote + local.associate { it.user.name to it.toAppData() }
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    override suspend fun saveProfiles(owner: String, people: List<Person>) = withContext(Dispatchers.IO) {
+        db.profiles().save(people.filter { it.id.isNotBlank() && it.id != owner }.map { person ->
+            val data = person.data
+            val visible = data.shelves.keys + data.reviews.orEmpty().keys
+            // Сохраняем только публичную часть библиотеки, без переписки и путей к файлам.
+            val library = AppData(
+                books = data.books.filterKeys { it in visible }.mapValues { (_, book) ->
+                    book.copy(filePath = null, fileName = null, coverUrl = book.coverUrl.httpsUrl())
+                },
+                shelves = data.shelves,
+                reviews = data.reviews.orEmpty(),
+                shelfColor = data.shelfColor,
+                placed = data.placed,
+            )
+            ProfileEntity(owner, person.id, data.displayName, data.bio, data.avatarPath.httpsUrl(), gson.toJson(library))
+        })
+    }
+
+    private fun String?.httpsUrl() = this?.takeIf { it.startsWith("https://") }
 
     /** Чтение и запись в одной транзакции: два изменения подряд не затирают друг друга. */
     override suspend fun update(name: String, change: (AppData) -> AppData) = db.withTransaction {

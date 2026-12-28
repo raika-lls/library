@@ -1,6 +1,6 @@
 package kz.team.bookdiary.model
 
-/** Человек с аккаунтом на этом телефоне. Номер телефона другим не показывается. */
+/** Локальный или загруженный профиль. Номер телефона другим не показывается. */
 data class Person(val id: String, val data: AppData) {
     val nick: String? = id.takeUnless { Auth.isPhone(it) }
     val name: String = data.displayName ?: nick ?: "Оқырман"

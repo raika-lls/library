@@ -36,7 +36,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         LibraryRepository(it.storage, it.searchCache, OpenLibrarySource())
     }
     private var observation: Job? = null
-    private var accounts = emptyMap<String, AppData>()
+    private var profileObservation: Job? = null
+    private val _profiles = MutableStateFlow(emptyMap<String, AppData>())
+    val profiles = _profiles.asStateFlow()
     private var searchJob: Job? = null
     private var subject = ""
     private var lastQuery = ""
@@ -85,7 +87,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _authError.value = "Аккаунт деректерін оқу мүмкін болмады"
             return
         }
-        accounts = storage.others(name)
+        profileObservation = storage.profiles(name).onEach { _profiles.value = it }
+            .launchIn(viewModelScope)
         storage.lastSearch(name)?.let { saved ->
             _found.value = saved.books.associateBy { it.id }
             _searchState.value = SearchState.Success(saved.books, offline = true)
@@ -103,7 +106,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun logout() {
         observation?.cancel()
-        accounts = emptyMap()
+        profileObservation?.cancel()
+        _profiles.value = emptyMap()
         _failed.value = emptySet()
         clearSearch()
         _found.value = emptyMap()
@@ -340,10 +344,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun testReminder() = Reminders.test(getApplication())
 
-    /** Другие аккаунты этого телефона вместе с их полками и отзывами. */
-    fun people(): List<Person> = accounts.map { (id, data) -> Person(id, data) }
-
-    fun person(id: String) = Person(id, accounts[id] ?: AppData())
+    /** Вызывать после ответа API с логином, для которого был начат запрос. */
+    fun cacheProfiles(owner: String, people: List<Person>) {
+        if (owner != _user.value) return
+        viewModelScope.launch { storage.saveProfiles(owner, people) }
+    }
 
     fun toggleFriend(id: String) = change {
         val friends = it.friends.orEmpty()

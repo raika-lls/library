@@ -1,6 +1,12 @@
 package kz.team.bookdiary
 
 import android.content.Context
+import coil.annotation.ExperimentalCoilApi
+import coil.disk.DiskCache
+import java.io.File
+import kz.team.bookdiary.data.OfflineCovers
+import kz.team.bookdiary.model.Person
+import kz.team.bookdiary.model.Review
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -112,6 +118,55 @@ class DatabaseTest {
         assertNull(db.users().find("aisha"))
         assertEquals("{", prefs.getString("data:aisha", null))
         assertEquals("hash", prefs.getString("password:aisha", null))
+    }
+
+    @Test fun profilesSurviveReloadAndStayPrivateToTheirOwner() = runBlocking {
+        val store = storage()
+        store.register("aisha", "Kitap2026!")
+        store.register("dana", "Kitap2026!")
+        val public = data.copy(
+            displayName = "Абай", bio = "Кітаптар", avatarPath = "https://example.org/avatar.jpg",
+            reviews = mapOf(abai.id to Review(5, "Ұнады", true)),
+            books = mapOf(abai.id to abai.copy(filePath = "/private/book.txt")),
+        )
+        store.saveProfiles("aisha", listOf(Person("reader", public)))
+        val saved = storage().profiles("aisha").first().getValue("reader")
+        assertEquals(public.displayName, saved.displayName)
+        assertEquals(public.bio, saved.bio)
+        assertEquals(public.avatarPath, saved.avatarPath)
+        assertEquals(public.reviews, saved.reviews)
+        assertEquals(public.shelves, saved.shelves)
+        assertEquals(abai, saved.books[abai.id])
+        assertEquals(0, saved.coins)
+        assertFalse(storage().profiles("dana").first().containsKey("reader"))
+        store.saveProfiles("aisha", listOf(Person("reader", AppData(displayName = "Updated"))))
+        assertEquals("Updated", store.profiles("aisha").first()["reader"]?.displayName)
+        db.openHelper.writableDatabase.execSQL("DELETE FROM users WHERE name = 'aisha'")
+        assertEquals(0, db.profiles().observe("aisha").first().size)
+    }
+
+    @OptIn(ExperimentalCoilApi::class)
+    @Test fun permanentCoverSurvivesCoilCacheClear() {
+        val directory = File(context.filesDir, "test-covers")
+        val cache = DiskCache.Builder().directory(File(context.cacheDir, "test-coil")).maxSizeBytes(1000000).build()
+        val covers = OfflineCovers(directory, cache)
+        val key = "https://covers.openlibrary.org/b/id/123-L.jpg"
+        val file = requireNotNull(covers.destination(key))
+        try {
+            file.delete()
+            val editor = requireNotNull(cache.openEditor(key))
+            editor.metadata.toFile().writeText("test")
+            editor.data.toFile().writeText("original")
+            editor.commit()
+            covers.persist(key, file)
+            cache.clear()
+            assertEquals("original", file.readText())
+            assertNull(covers.destination("https://covers.openlibrary.org/b/id/../secret"))
+            assertNull(covers.destination("file:///private/book.jpg"))
+        } finally {
+            file.delete()
+            cache.clear()
+        }
     }
 
     @Test fun parallelChangesAreNotLost() = runBlocking {
