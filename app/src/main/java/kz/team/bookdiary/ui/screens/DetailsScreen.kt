@@ -25,17 +25,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.model.Shelf
-import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.model.book
+import kz.team.bookdiary.ui.LibraryViewModel
 import kz.team.bookdiary.ui.BookCover
 import kz.team.bookdiary.ui.HeartCoin
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
-fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: () -> Unit) {
+fun DetailsScreen(vm: LibraryViewModel, bookId: String, onChat: () -> Unit, onRead: () -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val found by vm.found.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
-    val book = data.books[bookId] ?: found[bookId] ?: Catalog.find(bookId)
+    val book = data.book(bookId, found)
     if (book == null) {
         Text("Книга не найдена. Вернитесь назад и откройте её снова.", Modifier.padding(16.dp))
         return

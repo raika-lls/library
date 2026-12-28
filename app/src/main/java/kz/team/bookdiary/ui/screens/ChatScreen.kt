@@ -11,12 +11,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.ChatViewModel
 
 @Composable
-fun ChatScreen(vm: AppViewModel, bookId: String) {
-    val data by vm.data.collectAsStateWithLifecycle()
-    val messages = data.chats[bookId].orEmpty()
+fun ChatScreen(vm: ChatViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val messages = state.messages
     val listState = rememberLazyListState()
     var draft by rememberSaveable { mutableStateOf("") }
 
@@ -25,7 +25,7 @@ fun ChatScreen(vm: AppViewModel, bookId: String) {
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(vm.book(bookId)?.title.orEmpty(), style = MaterialTheme.typography.titleLarge)
+        Text(state.title, style = MaterialTheme.typography.titleLarge)
         if (messages.isEmpty()) Text("💬 Сообщений пока нет. Напишите первым.")
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { message ->
@@ -45,13 +45,13 @@ fun ChatScreen(vm: AppViewModel, bookId: String) {
                 }
             }
         }
-        if (bookId in data.joinedChats) {
+        if (state.joined) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text("Сообщение") })
-                Button({ vm.send(bookId, draft); draft = "" }, enabled = draft.isNotBlank()) { Text("➤") }
+                Button({ vm.send(draft); draft = "" }, enabled = draft.isNotBlank()) { Text("➤") }
             }
         } else {
-            Button({ vm.join(bookId) }, Modifier.fillMaxWidth()) { Text("Присоединиться к обсуждению") }
+            Button(vm::join, Modifier.fillMaxWidth()) { Text("Присоединиться к обсуждению") }
         }
     }
 }

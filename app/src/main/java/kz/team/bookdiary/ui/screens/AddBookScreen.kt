@@ -22,18 +22,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kz.team.bookdiary.R
-import kz.team.bookdiary.ui.AppViewModel
+import kz.team.bookdiary.ui.LibraryEvent
+import kz.team.bookdiary.ui.LibraryViewModel
 import kz.team.bookdiary.ui.PhotoHeader
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
-fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
+fun AddBookScreen(vm: LibraryViewModel, onSaved: (String) -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
     var author by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var cover by rememberSaveable { mutableStateOf<Uri?>(null) }
     var file by rememberSaveable { mutableStateOf<Uri?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        vm.events.collect { event ->
+            when (event) {
+                is LibraryEvent.BookAdded -> onSaved(event.id)
+                LibraryEvent.FileFailed -> { saving = false; failed = true }
+            }
+        }
+    }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) file = uri
     }
@@ -82,10 +92,12 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
                         if (file != null) Text("Файл прикреплён", color = Brown, style = MaterialTheme.typography.labelMedium)
                     }
                 }
+                if (failed) Text("Не удалось прочитать файл. Выберите PDF, EPUB или TXT.", color = MaterialTheme.colorScheme.error)
                 Button(
                     {
                         saving = true
-                        vm.addOwnBook(title, author, description, cover, file, onSaved)
+                        failed = false
+                        vm.addOwnBook(title, author, description, cover, file)
                     },
                     Modifier.fillMaxWidth(),
                     enabled = title.isNotBlank() && file != null && !saving,

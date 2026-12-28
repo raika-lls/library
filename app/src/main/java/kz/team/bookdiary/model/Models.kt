@@ -35,4 +35,10 @@ data class AppData(
     val stickerPaths: List<String>? = emptyList(),
     val shelfColor: Int? = 0,
     val language: String? = "ru",
+    val reminderOn: Boolean? = false,
 )
+
+/** Книга по id: сначала своя, затем найденная в интернете, затем из готового каталога. */
+fun AppData.book(id: String, found: Map<String, Book> = emptyMap()): Book? = books[id] ?: found[id] ?: Catalog.find(id)
+
+fun AppData.booksOn(shelf: Shelf): List<Book> = shelves.filterValues { it == shelf }.keys.mapNotNull { books[it] }

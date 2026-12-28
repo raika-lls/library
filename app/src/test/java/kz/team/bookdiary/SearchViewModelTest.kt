@@ -1,43 +1,35 @@
 package kz.team.bookdiary
 
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
+import kz.team.bookdiary.data.LocalUserRepository
+import kz.team.bookdiary.data.OnlineBookRepository
 import kz.team.bookdiary.model.Book
-import kz.team.bookdiary.model.Shelf
-import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.SearchState
+import kz.team.bookdiary.ui.SearchViewModel
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
-/** Тесты AppViewModel без телефона и без интернета: вместо них FakeStorage и FakeSource. */
+/** Поиск без телефона и без интернета: вместо сети FakeSource. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class AppViewModelTest {
+class SearchViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+
     private val source = FakeSource()
-    private val storage = FakeStorage()
+    private val books = OnlineBookRepository(source)
+    private val users = LocalUserRepository(FakeStorage())
     private val abai = Book("OL1W", "Абай жолы", "Мұхтар Әуезов", 1942, 700)
 
-    // viewModelScope работает на Dispatchers.Main, а в обычном тесте его нет — подставляем тестовый
-    @Before
-    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private fun viewModel() = AppViewModel(source, storage)
+    private fun viewModel() = SearchViewModel(books, users)
 
     @Test
     fun successShowsLoadingThenBooks() = runTest {
@@ -52,7 +44,7 @@ class AppViewModelTest {
 
         advanceUntilIdle()
         assertEquals(SearchState.Success(listOf(abai)), vm.searchState.value)
-        assertEquals(abai, vm.book("OL1W"))
+        assertEquals(abai, books.found.value["OL1W"])
     }
 
     @Test
@@ -97,7 +89,19 @@ class AppViewModelTest {
         assertEquals(SearchState.Loading, vm.searchState.value)
 
         advanceUntilIdle()
-        assertEquals(SearchState.Error("Нет соединения с интернетом"), vm.searchState.value)
+        assertEquals(SearchState.Error("Сервер слишком долго не отвечает"), vm.searchState.value)
+    }
+
+    @Test
+    fun silentServerIsStoppedByWithTimeout() = runTest {
+        source.delayMs = 10 * 60_000
+        val vm = viewModel()
+
+        vm.onTitleChange("Абай")
+        vm.search()
+        advanceTimeBy(OnlineBookRepository.TIMEOUT_MS + 1)
+
+        assertEquals(SearchState.Error("Сервер слишком долго не отвечает"), vm.searchState.value)
     }
 
     @Test
@@ -141,21 +145,22 @@ class AppViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SearchState.Success(listOf(abai.copy(id = "новый"))), vm.searchState.value)
-        assertEquals(setOf("новый"), vm.found.value.keys)
+        assertEquals(setOf("новый"), books.found.value.keys)
     }
 
     @Test
-    fun finishedBookIsSavedToStorage() = runTest {
+    fun logoutClearsSearch() = runTest {
         source.answer = { listOf(abai) }
         val vm = viewModel()
         vm.onTitleChange("Абай")
         vm.search()
         advanceUntilIdle()
 
-        vm.moveToShelf("OL1W", Shelf.DONE)
+        users.logout()
         advanceUntilIdle()
 
-        assertEquals(Shelf.DONE, storage.load().shelves["OL1W"])
-        assertEquals(80, storage.load().coins) // 50 за книгу + 30 за первую прочитанную
+        assertEquals("", vm.title.value)
+        assertEquals(SearchState.Idle, vm.searchState.value)
+        assertEquals(emptyMap<String, Book>(), books.found.value)
     }
 }
