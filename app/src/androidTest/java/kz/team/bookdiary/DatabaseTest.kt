@@ -145,7 +145,9 @@ class DatabaseTest {
         }
         val repo = LibraryRepository(storage(), RoomBookCache(db.cache()), source)
         suspend fun search(connected: Boolean) = repo.searchBooks("aisha", "абай", "", "", connected)
-        assertEquals(true, runCatching { search(false) }.exceptionOrNull() is IOException)
+        // Кэш бос болса да, қосымша каталогындағы кітап табылады
+        assertEquals(listOf("std-abai-way"), search(false).books.map { it.id })
+        assertEquals(true, runCatching { repo.searchBooks("aisha", "zzqxv", "", "", false) }.exceptionOrNull() is IOException)
         assertEquals(0, calls)
         assertEquals(listOf(abai), search(true).books)
         assertEquals(listOf(abai), search(false).books)
