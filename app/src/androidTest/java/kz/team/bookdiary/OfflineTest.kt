@@ -4,6 +4,7 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import kz.team.bookdiary.ui.AppViewModel
 import org.junit.After
@@ -22,6 +23,7 @@ class OfflineTest {
     }
 
     private fun shot(name: String) {
+        Espresso.closeSoftKeyboard()
         rule.waitForIdle()
         Thread.sleep(2500)
         shell("screencap -p /data/local/tmp/shots/$name.png")
