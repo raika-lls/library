@@ -35,6 +35,7 @@ import java.io.File
 import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.model.Shelf
 import kz.team.bookdiary.model.booksOn
+import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.ui.LibraryViewModel
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.ui.CoinBadge
@@ -168,6 +169,12 @@ private fun BookSpine(book: Book, maxHeight: Dp, onClick: () -> Unit) {
             .clickable(onClickLabel = book.title, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        // Корешок: кусочек обложки, поверх него полоска с названием
+        val cover = Catalog.localCover(book.id) ?: book.coverUrl
+        if (cover != null) {
+            AsyncImage(cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        Box(Modifier.fillMaxHeight().width(18.dp).background(Color(0x99000000)))
         Text(book.title, color = Cream, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.vertical().rotate(-90f).padding(horizontal = 6.dp))
     }

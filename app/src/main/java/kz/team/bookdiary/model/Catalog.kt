@@ -84,6 +84,9 @@ object Catalog {
 
     fun textAsset(id: String) = "books/$id.txt"
 
+    /** Обложки книг с полным текстом лежат в assets/covers. */
+    fun localCover(id: String): String? = if (hasText(id)) "file:///android_asset/covers/$id.jpg" else null
+
     val genres = books.mapNotNull { it.genre }.distinct()
 
     fun find(id: String) = books.find { it.id == id }

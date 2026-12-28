@@ -49,7 +49,6 @@ fun ProfileScreen(vm: LibraryViewModel, user: String?, onLogout: () -> Unit, onS
                 Avatar(data, name)
                 Row(Modifier.weight(1f), Arrangement.SpaceEvenly) {
                     Count(done.size, "Прочитано")
-                    Count(data.shelves.size, "На полках")
                     Count(reviews.size, "Отзывы")
                     Count(reviews.values.count { it.recommend }, "Советую")
                 }
