@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { ref: 9e755cb40c62094bb499eab2cb2fb0eda14ad147, path: src }
+        with: { ref: d0bdcbe435e408f4e00d10fcb7894493e466dff4, path: src }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
