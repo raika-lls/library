@@ -13,12 +13,12 @@ import androidx.compose.ui.unit.sp
 import kz.team.bookdiary.R
 import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.ui.PhotoHeader
-import kz.team.bookdiary.ui.LibraryViewModel
+import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.CoinBadge
 import kz.team.bookdiary.ui.CoinText
 
 @Composable
-fun ShopScreen(vm: LibraryViewModel) {
+fun ShopScreen(vm: AppViewModel) {
     val data by vm.data.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
       PhotoHeader(R.drawable.header_shelf, "Для твоего уголка", height = 110.dp)

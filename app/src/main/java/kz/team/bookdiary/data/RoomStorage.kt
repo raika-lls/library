@@ -15,7 +15,10 @@ import kz.team.bookdiary.data.db.toRows
 import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.model.Auth
 
-/** Аккаунты и данные пользователей в Room. В SharedPreferences остаётся только имя вошедшего. */
+/**
+ * Аккаунты и данные пользователей в Room. В SharedPreferences остаётся только имя вошедшего.
+ * К экранам пока не подключено: приложение хранит данные через [Storage], а этот класс проверяет DatabaseTest.
+ */
 class RoomStorage(
     private val db: AppDatabase,
     private val prefs: SharedPreferences,
@@ -52,8 +55,6 @@ class RoomStorage(
         val id = Auth.key(name)
         val stored = dao.find(id)?.passwordHash
         if (stored == null || !Auth.verify(password, stored)) return "Неверный логин или пароль"
-        // Старый, более слабый хеш обновляется при первом же входе
-        if (Auth.isOutdated(stored)) dao.changeHash(id, Auth.hash(password))
         enter(id)
         return null
     }
@@ -75,7 +76,7 @@ class RoomStorage(
     }
 
     /**
-     * Раньше всё лежало в SharedPreferences одним JSON. При первом запуске новой версии
+     * Раньше всё лежало в SharedPreferences одним JSON. При подключении Room
      * аккаунты переносятся в Room, а старая запись удаляется только после успешного переноса.
      */
     override suspend fun prepare() {

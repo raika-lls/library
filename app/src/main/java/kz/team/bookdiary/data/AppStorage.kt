@@ -11,7 +11,7 @@ interface FileStore {
     fun copySticker(uri: Uri): String?
 }
 
-/** Контракт хранилища: репозиторий не знает, что внутри Room, поэтому в тестах база не нужна. */
+/** Контракт хранилища: тот, кто им пользуется, не знает, что внутри Room. */
 interface AppStorage : FileStore {
     /** Кто вошёл сейчас (null — никто). */
     val user: String?

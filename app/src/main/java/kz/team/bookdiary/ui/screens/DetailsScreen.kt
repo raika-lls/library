@@ -27,18 +27,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.model.Review
 import kz.team.bookdiary.model.Shelf
-import kz.team.bookdiary.model.book
-import kz.team.bookdiary.ui.LibraryViewModel
+import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.BookCover
 import kz.team.bookdiary.ui.HeartCoin
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
-fun DetailsScreen(vm: LibraryViewModel, bookId: String, onChat: () -> Unit, onRead: () -> Unit) {
+fun DetailsScreen(vm: AppViewModel, bookId: String, onChat: () -> Unit, onRead: () -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     val found by vm.found.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()
-    val book = data.book(bookId, found)
+    val book = data.books[bookId] ?: found[bookId] ?: Catalog.find(bookId)
     if (book == null) {
         Text("Книга не найдена. Вернитесь назад и откройте её снова.", Modifier.padding(16.dp))
         return
@@ -56,7 +55,7 @@ fun DetailsScreen(vm: LibraryViewModel, bookId: String, onChat: () -> Unit, onRe
             BookCover(book, Modifier.size(150.dp, 220.dp).shadow(12.dp, RoundedCornerShape(6.dp)))
             Text(book.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Text(book.author, color = Wood)
-            Surface(color = Paper, shape = RoundedCornerShape(18.dp)) {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                     Fact(book.rating?.let { "⭐ %.1f".format(it) } ?: "—", "Рейтинг")
                     Fact(if (book.pages > 0) book.pages.toString() else "—", "Страниц")

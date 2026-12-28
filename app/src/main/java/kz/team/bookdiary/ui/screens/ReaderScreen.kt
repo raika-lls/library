@@ -24,7 +24,7 @@ import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.model.bookPages
 import kz.team.bookdiary.model.splitPages
 import kz.team.bookdiary.model.decodeText
-import kz.team.bookdiary.ui.LibraryViewModel
+import kz.team.bookdiary.ui.AppViewModel
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -84,7 +84,7 @@ private fun renderPage(path: String, index: Int): Bitmap = pdf(path) { renderer 
 }
 
 @Composable
-fun ReaderScreen(vm: LibraryViewModel, bookId: String) {
+fun ReaderScreen(vm: AppViewModel, bookId: String) {
     val context = LocalContext.current
     val path = vm.book(bookId)?.filePath
     var index by rememberSaveable { mutableIntStateOf(((vm.data.value.pagesRead[bookId] ?: 1) - 1).coerceAtLeast(0)) }

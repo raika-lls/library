@@ -14,16 +14,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.model.Rules
 import kz.team.bookdiary.model.Shelf
-import kz.team.bookdiary.model.booksOn
-import kz.team.bookdiary.ui.LibraryViewModel
+import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.CoinText
 
 @Composable
-fun AchievementsScreen(vm: LibraryViewModel) {
+fun AchievementsScreen(vm: AppViewModel) {
     val data by vm.data.collectAsStateWithLifecycle()
     // Статистика через операции с коллекциями
     val counts = data.shelves.values.groupingBy { it }.eachCount()
-    val pagesDone = data.booksOn(Shelf.DONE).sumOf { it.pages }
+    val pagesDone = vm.booksOn(data, Shelf.DONE).sumOf { it.pages }
     val icons = mapOf("first_book" to "📗", "three_books" to "📚", "first_message" to "💬")
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

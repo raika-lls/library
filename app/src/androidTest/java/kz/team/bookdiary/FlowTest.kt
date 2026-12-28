@@ -1,21 +1,17 @@
 package kz.team.bookdiary
 
-import android.Manifest
-import android.app.NotificationManager
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.GrantPermissionRule
+import kz.team.bookdiary.ui.AppViewModel
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 
 /** Проходит всё приложение на эмуляторе: каждая кнопка и каждый переход. */
 class FlowTest {
-    @get:Rule val permission: GrantPermissionRule =
-        if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS) else GrantPermissionRule.grant()
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
@@ -43,7 +39,7 @@ class FlowTest {
     }
 
     @After
-    fun logout() = rule.activity.runOnUiThread { (rule.activity.application as BookDiaryApp).container.users.logout() }
+    fun logout() = rule.activity.runOnUiThread { ViewModelProvider(rule.activity)[AppViewModel::class.java].logout() }
 
     @Test
     fun everyButtonAndTransition() {
@@ -67,7 +63,7 @@ class FlowTest {
         see("О книге")
         shot("03-details")
 
-        // группа книги: номер книги приходит в ChatViewModel из маршрута
+        // группа книги
         scrollTap("💬 Группа этой книги")
         tap("Присоединиться к обсуждению")
         rule.onNode(hasSetTextAction()).performTextInput("Сәлем!")
@@ -107,12 +103,6 @@ class FlowTest {
         rule.onRoot().performTouchInput { swipeUp() }
         rule.waitForIdle()
         shot("06-corner")
-        rule.onNodeWithContentDescription("Тёмная тема").performScrollTo().performClick()
-        shot("06b-corner-dark")
-        tap("Главная")
-        shot("06c-main-dark")
-        tap("Профиль")
-        rule.onNodeWithContentDescription("Светлая тема").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Добавить книгу").performScrollTo().performClick()
         see("Найти книгу")
         shot("07-search")
@@ -121,15 +111,7 @@ class FlowTest {
         shot("08-add")
         back()
         tap("Полки"); see("Мои полки")
-        rule.onNodeWithContentDescription("Напоминать о чтении", substring = true).performClick()
-        waitFor("Проверить напоминание")
         shot("09-shelves")
-        tap("Проверить напоминание")
-        val notifications = rule.activity.getSystemService(NotificationManager::class.java)
-        rule.waitUntil(30_000) { notifications.activeNotifications.isNotEmpty() }
-        shell("cmd statusbar expand-notifications")
-        shot("09b-reminder")
-        shell("cmd statusbar collapse")
         tap("Награды"); see("Мои награды"); shot("10-awards")
 
         // выход, неверный пароль, повторный вход: данные на месте

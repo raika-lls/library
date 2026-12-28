@@ -23,8 +23,6 @@ data class UserEntity(
     val displayName: String? = null,
     val bio: String? = null,
     val avatarPath: String? = null,
-    val reminderOn: Boolean = false,
-    val darkTheme: Boolean? = null,
 )
 
 /** Книга, которую пользователь добавил, отметил или начал читать. */

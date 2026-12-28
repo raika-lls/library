@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -16,14 +17,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.team.bookdiary.R
 import kz.team.bookdiary.model.Auth
-import kz.team.bookdiary.ui.AuthViewModel
-import kz.team.bookdiary.ui.theme.Success
+import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.PhotoHeader
 
 @Composable
-fun AuthScreen(vm: AuthViewModel) {
-    val error by vm.error.collectAsStateWithLifecycle()
-    val busy by vm.busy.collectAsStateWithLifecycle()
+fun AuthScreen(vm: AppViewModel) {
+    val error by vm.authError.collectAsStateWithLifecycle()
+    val busy by vm.authBusy.collectAsStateWithLifecycle()
     var register by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -35,8 +35,8 @@ fun AuthScreen(vm: AuthViewModel) {
         PhotoHeader(R.drawable.header_old, "Книжный уголок", height = 240.dp, subtitle = "Қош келдің · Добро пожаловать")
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TabRow(if (register) 1 else 0) {
-                Tab(!register, { register = false; vm.clearError() }, text = { Text("Вход") })
-                Tab(register, { register = true; vm.clearError() }, text = { Text("Регистрация") })
+                Tab(!register, { register = false; vm.clearAuthError() }, text = { Text("Вход") })
+                Tab(register, { register = true; vm.clearAuthError() }, text = { Text("Регистрация") })
             }
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Никнейм или номер телефона") }, singleLine = true)
             val keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
@@ -49,7 +49,7 @@ fun AuthScreen(vm: AuthViewModel) {
                     Auth.passwordRules(password, name).forEach {
                         Text(
                             (if (it.ok) "✓ " else "• ") + it.text,
-                            color = if (it.ok) Success else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (it.ok) Color(0xFF3F7D4E) else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

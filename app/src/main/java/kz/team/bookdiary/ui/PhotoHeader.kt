@@ -17,7 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kz.team.bookdiary.ui.theme.OnPhoto
+import kz.team.bookdiary.ui.theme.Cream
 
 /** Фото с книгами сверху экрана; тёмный градиент нужен, чтобы заголовок читался. */
 @Composable
@@ -32,8 +32,8 @@ fun PhotoHeader(
         Image(painterResource(image), null, Modifier.fillMaxWidth().height(height), contentScale = ContentScale.Crop)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x33000000), Color(0xB3000000)))))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-            subtitle?.let { Text(it, color = OnPhoto, style = MaterialTheme.typography.labelLarge) }
-            Text(title, color = OnPhoto, style = MaterialTheme.typography.headlineSmall)
+            subtitle?.let { Text(it, color = Cream, style = MaterialTheme.typography.labelLarge) }
+            Text(title, color = Cream, style = MaterialTheme.typography.headlineSmall)
         }
     }
 }

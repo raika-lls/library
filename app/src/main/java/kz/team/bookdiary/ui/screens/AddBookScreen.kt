@@ -22,28 +22,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kz.team.bookdiary.R
-import kz.team.bookdiary.ui.LibraryEvent
-import kz.team.bookdiary.ui.LibraryViewModel
+import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.PhotoHeader
 import kz.team.bookdiary.ui.theme.*
 
 @Composable
-fun AddBookScreen(vm: LibraryViewModel, onSaved: (String) -> Unit) {
+fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
     var author by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var cover by rememberSaveable { mutableStateOf<Uri?>(null) }
     var file by rememberSaveable { mutableStateOf<Uri?>(null) }
     var saving by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        vm.events.collect { event ->
-            when (event) {
-                is LibraryEvent.BookAdded -> onSaved(event.id)
-                LibraryEvent.FileFailed -> { saving = false; failed = true }
-            }
-        }
-    }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) file = uri
     }
@@ -59,7 +49,7 @@ fun AddBookScreen(vm: LibraryViewModel, onSaved: (String) -> Unit) {
         PhotoHeader(R.drawable.header_old, "Добавить свою книгу", Modifier.clip(RoundedCornerShape(20.dp)), height = 110.dp)
         Text("Заполните информацию и прикрепите электронную версию книги.", color = Wood)
         Surface(
-            color = Paper,
+            color = Color(0xFFFFFDF9),
             shape = RoundedCornerShape(24.dp),
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth(),
@@ -92,12 +82,10 @@ fun AddBookScreen(vm: LibraryViewModel, onSaved: (String) -> Unit) {
                         if (file != null) Text("Файл прикреплён", color = Brown, style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                if (failed) Text("Не удалось прочитать файл. Выберите PDF, EPUB или TXT.", color = MaterialTheme.colorScheme.error)
                 Button(
                     {
                         saving = true
-                        failed = false
-                        vm.addOwnBook(title, author, description, cover, file)
+                        vm.addOwnBook(title, author, description, cover, file, onSaved)
                     },
                     Modifier.fillMaxWidth(),
                     enabled = title.isNotBlank() && file != null && !saving,

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "a53332a8ba0c10f23caa03d6cb0fa312",
+    "identityHash": "18dd511b83d7d86bef12ab87c39c2f1b",
     "entities": [
       {
         "tableName": "users",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name` TEXT NOT NULL, `passwordHash` TEXT NOT NULL, `coins` INTEGER NOT NULL, `shelfColor` INTEGER NOT NULL, `language` TEXT NOT NULL, `displayName` TEXT, `bio` TEXT, `avatarPath` TEXT, `reminderOn` INTEGER NOT NULL, `darkTheme` INTEGER, PRIMARY KEY(`name`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name` TEXT NOT NULL, `passwordHash` TEXT NOT NULL, `coins` INTEGER NOT NULL, `shelfColor` INTEGER NOT NULL, `language` TEXT NOT NULL, `displayName` TEXT, `bio` TEXT, `avatarPath` TEXT, PRIMARY KEY(`name`))",
         "fields": [
           {
             "fieldPath": "name",
@@ -54,18 +54,6 @@
             "fieldPath": "avatarPath",
             "columnName": "avatarPath",
             "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "reminderOn",
-            "columnName": "reminderOn",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "darkTheme",
-            "columnName": "darkTheme",
-            "affinity": "INTEGER",
             "notNull": false
           }
         ],
@@ -684,7 +672,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a53332a8ba0c10f23caa03d6cb0fa312')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '18dd511b83d7d86bef12ab87c39c2f1b')"
     ]
   }
 }

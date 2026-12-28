@@ -23,7 +23,6 @@ import kz.team.bookdiary.R
 import kz.team.bookdiary.model.Book
 import kz.team.bookdiary.model.Catalog
 import kz.team.bookdiary.model.Shelf
-import kz.team.bookdiary.model.booksOn
 import kz.team.bookdiary.ui.*
 import kz.team.bookdiary.ui.theme.*
 import java.time.LocalDate
@@ -34,7 +33,7 @@ private const val KAZAKH = "Қазақ әдебиеті"
 private val kazakhGenres = setOf(KAZAKH, "Тарихи роман", "Роман", "Психологиялық роман", "Повесть", "Махаббат романы", "Балалар әдебиеті", "Философия", "Поэзия")
 
 @Composable
-fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit) {
+fun FeedScreen(vm: AppViewModel, onSearch: () -> Unit, onOpen: (String) -> Unit) {
     val data by vm.data.collectAsStateWithLifecycle()
     var genre by rememberSaveable { mutableStateOf(ALL) }
     val readable = Catalog.books.filter { Catalog.hasText(it.id) }
@@ -46,7 +45,7 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
         KAZAKH -> kazakh
         else -> Catalog.books.filter { it.genre == genre }
     }
-    val reading = data.booksOn(Shelf.READING)
+    val reading = vm.booksOn(data, Shelf.READING)
 
     LazyColumn(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Cream, Beige, Cream))),
@@ -62,7 +61,7 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
         item {
             Surface(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(28.dp)).clickable(onClick = onSearch),
-                color = Paper,
+                color = androidx.compose.ui.graphics.Color.White,
                 shape = RoundedCornerShape(28.dp),
                 shadowElevation = 2.dp,
             ) {
@@ -77,7 +76,7 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
         item {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp))
-                    .background(Brush.horizontalGradient(listOf(Today, Cream))).clickable { onOpen(today.id) }.padding(16.dp),
+                    .background(Brush.horizontalGradient(listOf(ColorSand, ColorCream))).clickable { onOpen(today.id) }.padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -132,7 +131,7 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
             items(reading, key = { "reading-" + it.id }) { book ->
                 Card(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onOpen(book.id) },
-                    colors = CardDefaults.cardColors(containerColor = Paper),
+                    colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
                     shape = RoundedCornerShape(20.dp),
                 ) {
                     Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,3 +149,6 @@ fun FeedScreen(vm: LibraryViewModel, onSearch: () -> Unit, onOpen: (String) -> U
         }
     }
 }
+
+private val ColorSand = androidx.compose.ui.graphics.Color(0xFFF0DFC2)
+private val ColorCream = androidx.compose.ui.graphics.Color(0xFFFFF9EF)

@@ -3,17 +3,18 @@ package kz.team.bookdiary
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.runBlocking
+import kz.team.bookdiary.ui.AppViewModel
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Настоящий поиск в OpenLibrary, затем режим полёта: сохранённый запрос открывается, новый показывает ошибку. */
+/** Настоящий поиск в OpenLibrary, затем режим полёта: приложение не падает и предлагает повторить. */
 class OfflineTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
-    private val users by lazy { (rule.activity.application as BookDiaryApp).container.users }
+    private val vm by lazy { ViewModelProvider(rule.activity)[AppViewModel::class.java] }
 
     private fun shell(command: String) {
         val out = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
@@ -30,27 +31,23 @@ class OfflineTest {
         rule.onNodeWithText("📖 Название").performTextReplacement(title)
         rule.onNodeWithText("Найти").performClick()
         rule.waitUntil(60_000) {
-            listOf("Abai", "сохранённые книги", "Повторить").any {
+            listOf("Abai", "Повторить").any {
                 rule.onAllNodes(hasText(it, substring = true) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
             }
         }
     }
 
-    private fun see(text: String) = rule.onNodeWithText(text, substring = true).assertExists()
-
-    @Before fun login() = runBlocking {
-        users.register("offline", "Kitap2026!") ?: return@runBlocking
-        users.login("offline", "Kitap2026!")
-        Unit
+    @Before fun login() = rule.activity.runOnUiThread {
+        vm.register("offline", "Kitap2026!", "Kitap2026!")
     }
 
     @After fun clean() {
         shell("cmd connectivity airplane-mode disable")
-        rule.activity.runOnUiThread { users.logout() }
+        rule.activity.runOnUiThread { vm.logout() }
     }
 
     @Test
-    fun savedSearchWorksInAirplaneMode() {
+    fun searchInAirplaneModeShowsErrorAndRetry() {
         rule.waitUntil(30_000) { rule.onAllNodesWithText("Поиск").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Поиск").performClick()
         search("Abai")
@@ -60,14 +57,12 @@ class OfflineTest {
 
         shell("cmd connectivity airplane-mode enable")
         Thread.sleep(3000)
+        rule.onNodeWithText("📖 Название").performTextReplacement("Dostoevsky")
         rule.onNodeWithText("Найти").performClick()
-        rule.waitUntil(30_000) {
-            rule.onAllNodesWithText("Показаны сохранённые книги", substring = true).fetchSemanticsNodes().isNotEmpty()
+        rule.waitUntil(60_000) {
+            rule.onAllNodesWithText("Нет соединения с интернетом").fetchSemanticsNodes().isNotEmpty()
         }
-        shot("14-offline-saved")
-
-        search("Dostoevsky")
-        see("Нет соединения с интернетом")
+        rule.onNodeWithText("Повторить").assertExists()
         shot("15-offline-error")
     }
 }

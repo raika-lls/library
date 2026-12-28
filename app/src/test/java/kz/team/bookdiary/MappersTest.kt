@@ -31,8 +31,6 @@ val fullData = AppData(
     bio = "Люблю чай",
     avatarPath = "/a.png",
     reviews = mapOf("a" to Review(5, "Мудрая книга", true)),
-    reminderOn = true,
-    darkTheme = true,
 )
 
 class MappersTest {

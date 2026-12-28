@@ -23,9 +23,6 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE name = :name")
     suspend fun find(name: String): UserEntity?
 
-    @Query("UPDATE users SET passwordHash = :hash WHERE name = :name")
-    suspend fun changeHash(name: String, hash: String)
-
     @Insert suspend fun insert(user: UserEntity)
     @Update suspend fun update(user: UserEntity)
 

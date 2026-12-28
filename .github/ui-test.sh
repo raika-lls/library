@@ -9,7 +9,7 @@ gradle connectedDebugAndroidTest assembleRelease || status=1
 # В тестах LeakCanary выключен, поэтому утечки ищем в обычном запуске приложения
 adb logcat -c
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-# Аккаунт в старом формате (SharedPreferences): заодно проверяется его перенос в Room
+# Готовый аккаунт: случайные нажатия идут по экранам приложения, а не по форме входа
 echo '<map><string name="user">monkey</string><string name="password:monkey">00:00</string><string name="data:monkey">{"coins":77,"books":{"m1":{"id":"m1","title":"Ескі кітап","author":"Автор","year":0,"pages":10}},"shelves":{"m1":"READING"}}</string></map>' > prefs.xml
 adb push prefs.xml /data/local/tmp/prefs.xml
 adb shell run-as $app mkdir -p shared_prefs
@@ -25,7 +25,7 @@ adb shell am start -n $app/leakcanary.internal.activity.LeakLauncherActivity
 sleep 5
 adb shell screencap -p /data/local/tmp/shots/11-leakcanary.png
 
-# Версия для показа: сжата R8, без LeakCanary. Запускаем её, переносим старый аккаунт и измеряем память
+# Версия для показа: сжата R8, без LeakCanary. Запускаем её с готовым аккаунтом и измеряем память
 adb uninstall $app
 adb install app/build/outputs/apk/release/app-release.apk
 adb root; sleep 3; adb wait-for-device
@@ -36,7 +36,7 @@ adb shell am start -W -n $app/.MainActivity
 sleep 8
 adb shell screencap -p /data/local/tmp/shots/12-release.png
 adb shell uiautomator dump /data/local/tmp/ui.xml
-if adb shell cat /data/local/tmp/ui.xml | grep -q 'text="77"'; then echo "old account moved to Room"; else echo "OLD ACCOUNT NOT FOUND"; status=1; fi
+if adb shell cat /data/local/tmp/ui.xml | grep -q 'text="77"'; then echo "saved account opened"; else echo "SAVED ACCOUNT NOT FOUND"; status=1; fi
 memory "after start"
 for n in 1 2 3; do
   adb shell monkey -p $app -c android.intent.category.LAUNCHER --throttle 50 --pct-syskeys 0 -s $n 1000 | tail -1

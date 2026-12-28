@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -31,10 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
-import kz.team.bookdiary.ui.AuthViewModel
-import kz.team.bookdiary.ui.LibraryViewModel
-import kz.team.bookdiary.ui.SearchViewModel
-import kz.team.bookdiary.ui.ViewModelFactory
+import kz.team.bookdiary.ui.AppViewModel
 import kz.team.bookdiary.ui.screens.*
 import kz.team.bookdiary.ui.theme.BookTheme
 
@@ -42,29 +38,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { App() }
+        setContent { BookTheme { App() } }
     }
-}
-
-@androidx.compose.runtime.Composable
-private fun App(vm: LibraryViewModel = viewModel(factory = ViewModelFactory)) {
-    val data by vm.data.collectAsStateWithLifecycle()
-    // Выбор пользователя важнее настройки телефона
-    BookTheme(data.darkTheme ?: isSystemInDarkTheme()) { Screens(vm) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
-private fun Screens(
-    vm: LibraryViewModel,
-    auth: AuthViewModel = viewModel(factory = ViewModelFactory),
-    search: SearchViewModel = viewModel(factory = ViewModelFactory),
-) {
-    val ready by auth.ready.collectAsStateWithLifecycle()
-    if (!ready) return // база ещё читается, на экране заставка
-    val user by auth.user.collectAsStateWithLifecycle()
+private fun App(vm: AppViewModel = viewModel()) {
+    val user by vm.user.collectAsStateWithLifecycle()
     if (user == null) {
-        Surface(Modifier.fillMaxSize()) { AuthScreen(auth) }
+        Surface(Modifier.fillMaxSize()) { AuthScreen(vm) }
         return
     }
     val data by vm.data.collectAsStateWithLifecycle()
@@ -153,20 +136,22 @@ private fun Screens(
             composable("main") { FeedScreen(vm, { openTab("search") }) { open("book/$it") } }
             composable("read/{id}") { ReaderScreen(vm, it.arguments?.getString("id").orEmpty()) }
             composable("home") {
-                ProfileScreen(vm, user, auth::logout, { open("shop") }, { openTab("search") }) { open("book/$it") }
+                ProfileScreen(vm, { open("shop") }, { openTab("search") }) { open("book/$it") }
             }
             composable("shop") { ShopScreen(vm) }
             composable("add") {
                 AddBookScreen(vm) { id -> nav.navigate("book/$id") { popUpTo("add") { inclusive = true } } }
             }
             composable("awards") { AchievementsScreen(vm) }
-            composable("search") { SearchScreen(search, vm, { open("book/$it") }, { open("add") }) }
-            composable("shelves") { ShelvesScreen(vm, viewModel(factory = ViewModelFactory)) { open("book/$it") } }
+            composable("search") { SearchScreen(vm, { open("book/$it") }, { open("add") }) }
+            composable("shelves") { ShelvesScreen(vm) { open("book/$it") } }
             composable("book/{id}") {
                 val id = it.arguments?.getString("id").orEmpty()
                 DetailsScreen(vm, id, { open("chat/$id") }, { open("read/$id") })
             }
-            composable("chat/{id}") { ChatScreen(viewModel(factory = ViewModelFactory)) }
+            composable("chat/{id}") {
+                ChatScreen(vm, it.arguments?.getString("id").orEmpty())
+            }
         }
     }
 }

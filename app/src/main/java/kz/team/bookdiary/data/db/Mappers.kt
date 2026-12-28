@@ -4,7 +4,7 @@ import kz.team.bookdiary.model.AppData
 import kz.team.bookdiary.model.Message
 import kz.team.bookdiary.model.Review
 
-/** Строки таблиц → одна модель, которую видят ViewModel и экраны. */
+/** Строки таблиц → одна модель, с которой работают экраны. */
 fun UserWithData.toAppData(): AppData {
     val progress = progress.sortedBy { it.position }
     fun ids(filter: (ProgressEntity) -> Boolean) = progress.filter(filter).map { it.bookId }.toSet()
@@ -29,8 +29,6 @@ fun UserWithData.toAppData(): AppData {
         avatarPath = user.avatarPath,
         reviews = reviews.sortedBy { it.position }
             .associate { it.bookId to Review(it.rating, it.text, it.recommend) },
-        reminderOn = user.reminderOn,
-        darkTheme = user.darkTheme,
     )
 }
 
@@ -46,8 +44,6 @@ fun AppData.toRows(user: UserEntity): UserWithData {
             displayName = displayName,
             bio = bio,
             avatarPath = avatarPath,
-            reminderOn = reminderOn == true,
-            darkTheme = darkTheme,
         ),
         books = books.map { (id, book) -> BookEntity(name, book.copy(id = id)) },
         progress = marked.mapIndexed { i, id ->
