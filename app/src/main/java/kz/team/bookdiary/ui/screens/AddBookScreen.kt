@@ -34,8 +34,12 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
     var cover by rememberSaveable { mutableStateOf<Uri?>(null) }
     var file by rememberSaveable { mutableStateOf<Uri?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var fileError by rememberSaveable { mutableStateOf(false) }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) file = uri
+        if (uri != null) {
+            file = uri
+            fileError = false
+        }
     }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) cover = uri
@@ -79,13 +83,21 @@ fun AddBookScreen(vm: AppViewModel, onSaved: (String) -> Unit) {
                         OutlinedButton({ filePicker.launch(arrayOf("application/pdf", "application/epub+zip", "application/octet-stream", "text/plain")) }, Modifier.fillMaxWidth()) {
                             Text(if (file == null) "＋ Кітап файлын таңдау" else "✓ ${file?.lastPathSegment ?: "Файл таңдалды"}")
                         }
-                        if (file != null) Text("Файл тіркелді", color = Brown, style = MaterialTheme.typography.labelMedium)
+                        if (fileError) Text(
+                            "Бұл файл ашылмайды. PDF, EPUB немесе TXT файлын таңдаңыз.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        ) else if (file != null) Text("Файл тіркелді", color = Brown, style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 Button(
                     {
                         saving = true
-                        vm.addOwnBook(title, author, description, cover, file, onSaved)
+                        vm.addOwnBook(title, author, description, cover, file, onError = {
+                            saving = false
+                            file = null
+                            fileError = true
+                        }, onDone = onSaved)
                     },
                     Modifier.fillMaxWidth(),
                     enabled = title.isNotBlank() && file != null && !saving,

@@ -287,11 +287,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addOwnBook(title: String, author: String, description: String, cover: Uri?, file: Uri?, onDone: (String) -> Unit) {
+    /** Добавляет свою книгу. Если файл не PDF, EPUB или TXT, ничего не сохраняет и вызывает onError. */
+    fun addOwnBook(
+        title: String, author: String, description: String, cover: Uri?, file: Uri?,
+        onError: () -> Unit, onDone: (String) -> Unit,
+    ) {
         val owner = _user.value ?: return
         viewModelScope.launch {
-            val path = cover?.let { withContext(Dispatchers.IO) { storage.copyCover(it) } }
             val saved = file?.let { withContext(Dispatchers.IO) { storage.copyBookFile(it) } }
+            if (saved == null) {
+                onError()
+                return@launch
+            }
+            val path = cover?.let { withContext(Dispatchers.IO) { storage.copyCover(it) } }
             val book = Book(
                 id = "my-${System.currentTimeMillis()}",
                 title = title.trim(),
@@ -300,8 +308,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 pages = 0,
                 coverUrl = path,
                 description = description.trim().ifEmpty { null },
-                filePath = saved?.first,
-                fileName = saved?.second,
+                filePath = saved.first,
+                fileName = saved.second,
             )
             storage.saveToShelf(owner, book, Shelf.READING)
             if (_user.value != owner) return@launch
