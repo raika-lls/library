@@ -15,9 +15,15 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        // Достар серверінің мекенжайы gradle.properties ішінде; бос болса, достар осы телефонда ғана
+        val friendsApiUrl = providers.gradleProperty("friendsApiUrl").getOrElse("").trim()
+        buildConfigField("String", "FRIENDS_API_URL", "\"$friendsApiUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     buildTypes {
         // Быстрая версия для показа: без LeakCanary, сжата R8, подписана тестовым ключом
         release {

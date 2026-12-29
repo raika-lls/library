@@ -1,8 +1,11 @@
 package kz.team.bookdiary.model
 
-/** Локальный или загруженный профиль. Номер телефона другим не показывается. */
+/**
+ * Локальный или загруженный профиль. Номер телефона другим не показывается.
+ * Нөмірмен тіркелген адамға сервер «id-…» түріндегі кілт береді, ол никнейм емес.
+ */
 data class Person(val id: String, val data: AppData) {
-    val nick: String? = id.takeUnless { Auth.isPhone(it) }
+    val nick: String? = id.takeUnless { Auth.isPhone(it) || '-' in it }
     val name: String = data.displayName ?: nick ?: "Оқырман"
 
     /** По нику и имени ищем по части слова, по номеру — только по полному номеру. */
