@@ -16,7 +16,11 @@ class FlowTest {
 
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
     private fun scrollTap(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
-    private fun see(text: String) = rule.onNodeWithText(text).assertExists()
+    /** Экран обновляется только после записи в Room, поэтому текст сначала ждём. */
+    private fun see(text: String) {
+        runCatching { rule.waitUntil(10_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() } }
+        rule.onNodeWithText(text).assertExists()
+    }
     private fun back() = rule.onNodeWithContentDescription("Артқа").performClick()
     private fun waitFor(text: String) = rule.waitUntil(30_000) {
         rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()

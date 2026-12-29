@@ -58,5 +58,9 @@ adb logcat -d > shots/logcat.txt
 echo "=== LeakCanary ==="
 grep "LeakCanary" shots/logcat.txt | cut -c1-200 | tail -40
 echo "=== crashes ==="
-if grep -A15 -E "FATAL EXCEPTION|ANR in $app" shots/logcat.txt; then status=1; fi
+if grep -A15 -E "FATAL EXCEPTION|ANR in $app" shots/logcat.txt; then
+  status=1
+  # Если приложение зависло, показываем, чем был занят главный поток
+  adb shell 'for f in /data/anr/*; do grep -A45 "^\"main\"" $f; done' | cut -c1-200
+fi
 exit $status
