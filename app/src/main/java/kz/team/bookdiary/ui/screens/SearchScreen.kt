@@ -1,5 +1,6 @@
 package kz.team.bookdiary.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,52 +40,78 @@ fun SearchScreen(vm: AppViewModel, onOpen: (String) -> Unit, onAddOwn: () -> Uni
     val searchState by vm.searchState.collectAsStateWithLifecycle()
     val data by vm.data.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val form = @Composable {
         SearchForm(title, author, vm::onTitleChange, vm::onAuthorChange, vm::search, vm::clearSearch)
-        val saved = searchState as? SearchState.Success
-        if (saved?.offline == true) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    if (!online) Text("Интернет байланысы жоқ")
-                    Text("Сақталған іздеу нәтижелері", style = MaterialTheme.typography.labelLarge)
-                }
-                if (saved.canRetry) {
-                    TextButton(vm::retry) { Text("Қайталау") }
+    }
+    val addOwn = @Composable {
+        OutlinedButton(onAddOwn, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Text("➕ Керек кітап жоқ па? Өзіңіз қосыңыз")
+        }
+    }
+    val results = @Composable { modifier: Modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val saved = searchState as? SearchState.Success
+            if (saved?.offline == true) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        if (!online) Text("Интернет байланысы жоқ")
+                        Text("Сақталған іздеу нәтижелері", style = MaterialTheme.typography.labelLarge)
+                    }
+                    if (saved.canRetry) {
+                        TextButton(vm::retry) { Text("Қайталау") }
+                    }
                 }
             }
-        }
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            when (val state = searchState) {
-                SearchState.Idle -> Column(
-                    Modifier.verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🔎📚", fontSize = 56.sp)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                        genres.forEach { (icon, name, subject) ->
-                            FilledTonalButton({ vm.searchSubject(subject) }) { Text("$icon $name") }
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                when (val state = searchState) {
+                    SearchState.Idle -> Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🔎📚", fontSize = 56.sp)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                            genres.forEach { (icon, name, subject) ->
+                                FilledTonalButton({ vm.searchSubject(subject) }) { Text("$icon $name") }
+                            }
+                        }
+                    }
+                    SearchState.Loading -> CircularProgressIndicator()
+                    SearchState.Empty -> Text("🤷 Ештеңе табылмады")
+                    is SearchState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("📡", fontSize = 48.sp)
+                        Text(state.message, color = MaterialTheme.colorScheme.error)
+                        Button(vm::retry) { Text("Қайталау") }
+                    }
+                    is SearchState.Success -> LazyVerticalGrid(
+                        GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(state.books, key = { it.id }) { book ->
+                            BookCard(book, book.id in data.favorites, { vm.toggleFavorite(book.id) }, { onOpen(book.id) })
                         }
                     }
                 }
-                SearchState.Loading -> CircularProgressIndicator()
-                SearchState.Empty -> Text("🤷 Ештеңе табылмады")
-                is SearchState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("📡", fontSize = 48.sp)
-                    Text(state.message, color = MaterialTheme.colorScheme.error)
-                    Button(vm::retry) { Text("Қайталау") }
-                }
-                is SearchState.Success -> LazyVerticalGrid(
-                    GridCells.Adaptive(150.dp), Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.books, key = { it.id }) { book ->
-                        BookCard(book, book.id in data.favorites, { vm.toggleFavorite(book.id) }, { onOpen(book.id) })
-                    }
-                }
             }
         }
-        OutlinedButton(onAddOwn, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            Text("➕ Керек кітап жоқ па? Өзіңіз қосыңыз")
+    }
+
+    // В альбомной ориентации экран низкий: форма слева, результаты справа на всю высоту
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier.weight(2f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                form()
+                addOwn()
+            }
+            results(Modifier.weight(3f).fillMaxHeight())
+        }
+    } else {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            form()
+            results(Modifier.weight(1f))
+            addOwn()
         }
     }
 }

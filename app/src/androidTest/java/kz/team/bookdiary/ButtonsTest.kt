@@ -4,12 +4,15 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
@@ -240,5 +243,57 @@ class ButtonsTest {
         waitFor("📖 Офлайн оқу")
         scrollTap("📖 Офлайн оқу")
         waitFor("Менің кітабымның мәтіні")
+    }
+
+    @Test fun unsupportedFileIsRefused() {
+        picked = file("$user.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document") { it.write(1) }
+        tap("Кітап, автор іздеу…")
+        rule.onNodeWithText("Өзіңіз қосыңыз", substring = true).performClick()
+        rule.onNodeWithText("Кітап атауы *").performScrollTo().performTextInput("Word кітабы")
+        Espresso.closeSoftKeyboard()
+        scrollTap("＋ Кітап файлын таңдау")
+        waitFor("Файл тіркелді")
+        scrollTap("Кітапханаға қосу")
+        waitFor("Бұл файл ашылмайды")
+        assertTrue(stored().books.values.none { it.title == "Word кітабы" })
+
+        // После ошибки можно выбрать другой файл и сохранить книгу
+        picked = file("$user.txt", "text/plain") { it.write("Мәтін".toByteArray()) }
+        scrollTap("＋ Кітап файлын таңдау")
+        waitFor("Файл тіркелді")
+        rule.onNodeWithText("Бұл файл ашылмайды", substring = true).assertDoesNotExist()
+        scrollTap("Кітапханаға қосу")
+        waitStored("книга с другим файлом") { data -> data.books.values.any { it.title == "Word кітабы" && it.filePath != null } }
+    }
+
+    @Test fun searchResultsAreVisibleInLandscape() {
+        val books = List(6) { Book("land-$it", "Кітап $it", "Автор", 2000, 100) }
+        runBlocking { app.storage.update(user) { data -> data.copy(books = data.books + books.associateBy { it.id }) } }
+        tap("Кітап, автор іздеу…")
+        rule.activityRule.scenario.onActivity {
+            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+        rule.waitUntil(30_000) {
+            app.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        }
+        shell("svc wifi disable")
+        shell("svc data disable")
+        try {
+            rule.waitUntil(30_000) { !vm.online.value }
+            rule.onNodeWithText("📖 Атауы").performTextInput("Кітап")
+            Espresso.closeSoftKeyboard()
+            waitFor("Кітап 0")
+            val grid = rule.onNode(hasScrollToIndexAction()).getBoundsInRoot()
+            assertTrue("Результатам осталось ${grid.bottom - grid.top}", grid.bottom - grid.top > 150.dp)
+            rule.onNodeWithText("Кітап 0").performClick()
+            waitFor("Оқыдым")
+        } finally {
+            shell("svc wifi enable")
+            shell("svc data enable")
+            rule.waitUntil(60_000) { vm.online.value } // следующим тестам нужен интернет
+            rule.activityRule.scenario.onActivity {
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
     }
 }
